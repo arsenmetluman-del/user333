@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "monk/main.py", "use": "@vercel/python" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "monk/main.py" }
+  ]
+}
