@@ -16,8 +16,16 @@
     <div class="top-right">
       <div class="coin-pill">
         <span class="coin-icon">M</span>
-        <span id="coins">50</span>
+        <span id="coins">0</span>
       </div>
+      <button class="profile-chip" id="profileBtn" title="Профиль">
+        <img id="avatar" alt="avatar">
+        <span class="profile-meta">
+          <span class="profile-nick" id="nickname">@user</span>
+          <span class="profile-id" id="playerId">#00000</span>
+        </span>
+        <span class="vip-crown" id="vipCrown">👑</span>
+      </button>
       <button class="icon-btn" id="settingsBtn" title="Настройки">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.5 7.5 0 0 0-2.6-1.5L14.3 3h-3.6l-.4 2.4a7.5 7.5 0 0 0-2.6 1.5l-2-.8-1.8 3.1 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h3.6l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2 .8 1.8-3.1z"/></svg>
       </button>
@@ -107,10 +115,15 @@
     </section>
 
     <section class="tab" id="tab-bonuses">
-      <div class="tab-head"><h1 data-i18n="bonusTitle">Бонусы.</h1><p class="subtitle" data-i18n="bonusSubtitle">Ежедневный бонус, задания и рефералка.</p><button class="help-btn" data-help="bonuses">?</button></div>
+      <div class="tab-head"><h1 data-i18n="bonusTitle">Бонусы.</h1><p class="subtitle" data-i18n="bonusSubtitle">Ежедневный бонус, задания и VIP.</p><button class="help-btn" data-help="bonuses">?</button></div>
       <div class="bonus-card">
         <div class="bonus-head"><span data-i18n="dailyBonus">Ежедневный бонус</span><span class="bonus-timer" id="dailyTimer">24:00:00</span></div>
         <button class="btn btn-primary" id="dailyBtn"><span data-i18n="dailyTake">Забрать 10 монков</span></button>
+      </div>
+      <div class="bonus-card">
+        <div class="bonus-head"><span>VIP</span><span class="bonus-timer" id="vipStatus">Не активен</span></div>
+        <p class="bonus-desc">100 прокруток в час, корона, +10% к обмену, приоритет в топе, золотая рамка, скидка 10% на рынке.</p>
+        <button class="btn btn-primary small" id="vipBtn">Купить VIP</button>
       </div>
       <div class="bonus-card">
         <div class="bonus-head"><span data-i18n="tasksLabel">Ежедневные задания</span></div>
@@ -135,6 +148,46 @@
     <button class="nav-btn" data-tab="top" title="Топ"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M6 5H4a2 2 0 0 0 2 4M18 5h2a2 2 0 0 1-2 4M12 12v5M8 21h8M10 17h4"/></svg></button>
     <button class="nav-btn" data-tab="bonuses" title="Бонусы"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-2s3 2 6 2c3 0 6 0 6-2s-4-2-6 2"/></svg></button>
   </nav>
+
+  <!-- ПРОФИЛЬ -->
+  <div class="modal" id="profileModal">
+    <div class="modal-content">
+      <div class="modal-head"><h2>Профиль</h2><button class="close-btn" id="closeProfile">✕</button></div>
+      <div class="profile-head">
+        <img id="profileAvatar" alt="avatar">
+        <div>
+          <div class="profile-name" id="profileName">@user</div>
+          <div class="profile-sub">ID: <span id="profileId">#00000</span> · Telegram: <span id="profileTgId">—</span></div>
+          <div class="profile-vip" id="profileVip" style="display:none">👑 VIP</div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div class="stat"><span>Баланс</span><b id="statCoins">0</b></div>
+        <div class="stat"><span>Прокруток</span><b id="statSpins">0</b></div>
+        <div class="stat"><span>Лучший дроп</span><b id="statBest">—</b></div>
+        <div class="stat"><span>Обычные</span><b id="statCommon">0</b></div>
+        <div class="stat"><span>Редкие</span><b id="statRare">0</b></div>
+        <div class="stat"><span>Эпики</span><b id="statEpic">0</b></div>
+        <div class="stat"><span>Легенды</span><b id="statLegend">0</b></div>
+        <div class="stat"><span>VIP</span><b id="statVip">Нет</b></div>
+      </div>
+      <button class="btn btn-ghost" id="adminOpenBtn" style="display:none">Админ-панель</button>
+    </div>
+  </div>
+
+  <!-- АДМИНКА -->
+  <div class="modal" id="adminModal">
+    <div class="modal-content">
+      <div class="modal-head"><h2>Админ-панель</h2><button class="close-btn" id="closeAdmin">✕</button></div>
+      <div class="settings-list">
+        <label class="setting-row"><span>Telegram ID игрока</span><input id="adminTargetId" type="number" placeholder="123456789" style="background:#26231e;color:#fff;border:1px solid #3d3830;border-radius:8px;padding:6px 10px;width:150px"></label>
+        <label class="setting-row"><span>Монков</span><input id="adminCoins" type="number" placeholder="100" style="background:#26231e;color:#fff;border:1px solid #3d3830;border-radius:8px;padding:6px 10px;width:150px"></label>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn btn-primary" id="adminGiveBtn">Выдать монки</button>
+      </div>
+    </div>
+  </div>
 
   <div class="modal" id="settingsModal">
     <div class="modal-content">
@@ -165,6 +218,7 @@
     </div>
   </div>
 </div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
