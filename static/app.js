@@ -18,7 +18,7 @@ const state = {
     takes: { cur: 0, goal: 3, reward: 15, done: false },
     sells: { cur: 0, goal: 1, reward: 20, done: false },
   },
-  pendingExchange: null,
+  pendingAction: null,
 };
 
 const RARITY_LABEL = {
@@ -90,6 +90,8 @@ const I18N = {
     unpinBtn: 'Открепить',
     exchangeBtn: 'Обменять',
     cantExchange: 'Нельзя',
+    marketBtn: 'На рынок',
+    deleteBtn: 'Удалить',
     confirmTitle: 'Подтверждение',
     yesBtn: 'Да',
     noBtn: 'Нет',
@@ -148,6 +150,8 @@ const I18N = {
     unpinBtn: 'Unpin',
     exchangeBtn: 'Exchange',
     cantExchange: 'Can’t',
+    marketBtn: 'To market',
+    deleteBtn: 'Delete',
     confirmTitle: 'Confirmation',
     yesBtn: 'Yes',
     noBtn: 'No',
@@ -158,7 +162,7 @@ const HELP = {
   ru: {
     spin: 'Крути рулетку и выбивай юзернеймы. Сначала тратятся бесплатные прокрутки (50 в час). Когда они закончатся — 1 прокрутка стоит 1 монк. Если прокрутил дальше, не нажав «Забрать», ник не сохраняется.',
     chances: 'Шансы: Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — легендарный.',
-    inventory: 'Тут хранятся все забранные ники. Редкие можно обменять на 10 монков, эпические — на 25, легендарные — на 50. Обычные обменять нельзя. Закреплённые ники всегда наверху.',
+    inventory: 'Тут хранятся все забранные ники. Редкие можно обменять на 10 монков, эпические — на 25, легендарные — на 50. Также ник можно выставить на рынок или удалить.',
     market: 'Рынок — место, где игроки покупают и продают ники за монки. Скоро появится.',
     top: 'Топ — рейтинг лучших игроков. Появится, когда игроков станет много.',
     bonuses: 'Ежедневный бонус (+10 монков раз в 24 часа), задания за прокруты/ники/обмены и рефералка (+25 монков за друга).',
@@ -166,7 +170,7 @@ const HELP = {
   en: {
     spin: 'Spin the wheel to get usernames. Free spins are used first (50 per hour). When they run out — 1 spin costs 1 monk. If you spin again without pressing "Take", the name is lost.',
     chances: 'Chances: Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are Legendary.',
-    inventory: 'All claimed names are stored here. Rare can be exchanged for 10 monks, epic — for 25, legendary — for 50. Common cannot be exchanged. Pinned names always stay on top.',
+    inventory: 'All claimed names are stored here. Rare can be exchanged for 10 monks, epic — for 25, legendary — for 50. You can also list a name on the market or delete it.',
     market: 'The market is where players buy and sell names for monks. Coming soon.',
     top: 'Top — rating of the best players. Appears when there are many players.',
     bonuses: 'Daily bonus (+10 monks every 24h), tasks for spins/names/exchanges, and referral (+25 monks per friend).',
@@ -336,7 +340,6 @@ async function doSpin(){
   $('#takeBtn').disabled = true;
   $('#takeBtn').classList.remove('got');
 
-  // Быстрая крутка: всего 4 промежуточных запроса, без вспышек
   const totalDuration = 1300;
   const ticks = 4;
   let done = 0;
@@ -428,13 +431,18 @@ function renderInventory(){
           <span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span>
         </div>
         <div class="actions">
-          <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin">
+          <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin" title="${pinText}">
             <svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
-            ${pinText}
           </button>
-          <button class="mini-btn sell" data-action="exchange" ${price === 0 ? 'disabled' : ''}>
+          <button class="mini-btn sell" data-action="exchange" ${price === 0 ? 'disabled' : ''} title="${exText}">
             <svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>
-            ${exText}
+            ${price > 0 ? `<span>${price}</span>` : ''}
+          </button>
+          <button class="mini-btn market" data-action="market" title="${t.marketBtn}">
+            <svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>
+          </button>
+          <button class="mini-btn del" data-action="delete" title="${t.deleteBtn}">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
           </button>
         </div>
       </div>
@@ -448,17 +456,31 @@ function renderInventory(){
       const action = btn.dataset.action;
       const item = state.inventory.find(x => String(x.id) === String(id));
       if (!item) return;
+
       if (action === 'pin') {
         item.pinned = !item.pinned;
         renderInventory();
       } else if (action === 'exchange') {
         const price = SELL_PRICE[item.rarity];
         if (price <= 0) return;
-        // Подтверждение
-        state.pendingExchange = item;
+        state.pendingAction = { type: 'exchange', item };
         const text = state.lang === 'ru'
           ? `Обменять @${item.username} на ${price} ${pluralMonk(price)}?`
           : `Exchange @${item.username} for ${price} ${pluralMonk(price)}?`;
+        $('#confirmText').textContent = text;
+        $('#confirmModal').classList.add('open');
+      } else if (action === 'market') {
+        state.pendingAction = { type: 'market', item };
+        const text = state.lang === 'ru'
+          ? `Выставить @${item.username} на рынок?`
+          : `List @${item.username} on the market?`;
+        $('#confirmText').textContent = text;
+        $('#confirmModal').classList.add('open');
+      } else if (action === 'delete') {
+        state.pendingAction = { type: 'delete', item };
+        const text = state.lang === 'ru'
+          ? `Удалить @${item.username} из склада?`
+          : `Delete @${item.username} from storage?`;
         $('#confirmText').textContent = text;
         $('#confirmModal').classList.add('open');
       }
@@ -466,28 +488,44 @@ function renderInventory(){
   });
 }
 
-function confirmExchange(){
-  const item = state.pendingExchange;
-  if (!item) return;
-  const price = SELL_PRICE[item.rarity];
-  if (price <= 0) return;
-  state.coins += price;
-  updateCoins();
-  state.inventory = state.inventory.filter(x => x.id !== item.id);
-  updateInvStats();
-  renderInventory();
-  playWin(item.rarity);
-  $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `Обменян @${item.username} на ${price} ${pluralMonk(price)}` : `Exchanged @${item.username} for ${price} ${pluralMonk(price)}`}`;
-  if (!state.tasks.sells.done) {
-    state.tasks.sells.cur = Math.min(state.tasks.sells.goal, state.tasks.sells.cur + 1);
-    $('#taskSellProg').textContent = state.tasks.sells.cur;
-    if (state.tasks.sells.cur >= state.tasks.sells.goal) {
-      state.tasks.sells.done = true;
-      state.coins += state.tasks.sells.reward;
-      updateCoins();
+function confirmAction(){
+  const p = state.pendingAction;
+  if (!p) return;
+  const item = p.item;
+
+  if (p.type === 'exchange') {
+    const price = SELL_PRICE[item.rarity];
+    if (price <= 0) return;
+    state.coins += price;
+    updateCoins();
+    state.inventory = state.inventory.filter(x => x.id !== item.id);
+    updateInvStats();
+    renderInventory();
+    playWin(item.rarity);
+    $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `Обменян @${item.username} на ${price} ${pluralMonk(price)}` : `Exchanged @${item.username} for ${price} ${pluralMonk(price)}`}`;
+    if (!state.tasks.sells.done) {
+      state.tasks.sells.cur = Math.min(state.tasks.sells.goal, state.tasks.sells.cur + 1);
+      $('#taskSellProg').textContent = state.tasks.sells.cur;
+      if (state.tasks.sells.cur >= state.tasks.sells.goal) {
+        state.tasks.sells.done = true;
+        state.coins += state.tasks.sells.reward;
+        updateCoins();
+      }
     }
+  } else if (p.type === 'market') {
+    state.inventory = state.inventory.filter(x => x.id !== item.id);
+    updateInvStats();
+    renderInventory();
+    playWin('rare');
+    $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `@${item.username} выставлен на рынок` : `@${item.username} listed on market`}`;
+  } else if (p.type === 'delete') {
+    state.inventory = state.inventory.filter(x => x.id !== item.id);
+    updateInvStats();
+    renderInventory();
+    $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `@${item.username} удалён` : `@${item.username} deleted`}`;
   }
-  state.pendingExchange = null;
+
+  state.pendingAction = null;
   $('#confirmModal').classList.remove('open');
 }
 
@@ -530,14 +568,11 @@ document.addEventListener('DOMContentLoaded', () => {
   renderInventory();
   updateInvStats();
 
-  // 3D-монета в бонусах (в карточку рефералки)
   const bonusTab = $('#tab-bonuses');
   if (bonusTab && !bonusTab.querySelector('.bonus-coin')) {
     const coinHTML = `<div class="bonus-coin" aria-hidden="true"><div class="face"><span class="m">M</span></div></div>`;
     const refCard = bonusTab.querySelector('.ref-card');
-    if (refCard) {
-      refCard.insertAdjacentHTML('afterbegin', coinHTML);
-    }
+    if (refCard) refCard.insertAdjacentHTML('afterbegin', coinHTML);
   }
 
   $('#spinBtn').addEventListener('click', doSpin);
@@ -574,10 +609,9 @@ document.addEventListener('DOMContentLoaded', () => {
     alert(msg);
   });
 
-  // Подтверждение обмена
-  $('#closeConfirm').addEventListener('click', () => { state.pendingExchange = null; $('#confirmModal').classList.remove('open'); });
-  $('#confirmNo').addEventListener('click', () => { state.pendingExchange = null; $('#confirmModal').classList.remove('open'); });
-  $('#confirmYes').addEventListener('click', confirmExchange);
+  $('#closeConfirm').addEventListener('click', () => { state.pendingAction = null; $('#confirmModal').classList.remove('open'); });
+  $('#confirmNo').addEventListener('click', () => { state.pendingAction = null; $('#confirmModal').classList.remove('open'); });
+  $('#confirmYes').addEventListener('click', confirmAction);
 
   $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
   setInterval(tickTimers, 1000);
