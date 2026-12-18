@@ -47,7 +47,7 @@ body{
 .help-btn:hover{color:#fff;border-color:#5a5246;transform:scale(1.1)}
 .help-btn.small{position:static;width:22px;height:22px;font-size:12px}
 
-/* SPIN STAGE — усиленное 3D-вращение при наведении */
+/* SPIN STAGE */
 .spin-stage{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
   min-height:230px;margin:14px 0 18px;padding:20px 0;
@@ -118,10 +118,10 @@ body{
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
 .dot.common{background:#f5f2ec}.dot.rare{background:var(--rare)}.dot.epic{background:var(--epic)}.dot.legendary{background:var(--legend)}
 
-/* INVENTORY — крупные кнопки и компактные карточки */
-.inv-stats{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
-.inv-count{font-size:40px;font-weight:900;line-height:1}
-.inv-label{font-size:11px;color:var(--text-dim);letter-spacing:1.5px;margin:6px 0 10px}
+/* INVENTORY — компактно, кнопки не вылезают */
+.inv-stats{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.inv-count{font-size:36px;font-weight:900;line-height:1}
+.inv-label{font-size:11px;color:var(--text-dim);letter-spacing:1.5px;margin:6px 0 8px}
 .inv-breakdown{display:flex;gap:14px;font-size:13px;color:var(--text-dim)}
 .filter-row{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
 .filter-row::-webkit-scrollbar{display:none}
@@ -133,19 +133,19 @@ body{
 .inv-item{
   display:flex;justify-content:space-between;align-items:center;gap:10px;
   background:var(--panel);border:1px solid var(--line);border-radius:16px;
-  padding:12px 14px;transition:.25s;animation:fade .3s ease;
+  padding:12px 14px;transition:.25s;animation:fade .3s ease;overflow:hidden;
 }
 .inv-item:hover{border-color:var(--line-2);transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.35)}
 .inv-item .meta{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
-.inv-item .name{font-weight:900;font-size:16px;word-break:break-all;line-height:1.2}
+.inv-item .name{font-weight:900;font-size:15px;word-break:break-all;line-height:1.2}
 .inv-item .r{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1.2px}
-.inv-item .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;width:128px}
+.inv-item .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;width:132px}
 .mini-btn{
-  height:38px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-2);
+  height:34px;border-radius:9px;border:1px solid var(--line-2);background:var(--panel-2);
   color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;
-  gap:5px;font-size:11px;font-weight:700;font-family:inherit;transition:.2s;white-space:nowrap;
+  gap:4px;font-size:10px;font-weight:700;font-family:inherit;transition:.2s;white-space:nowrap;overflow:hidden;padding:0 4px;
 }
-.mini-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mini-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .mini-btn:hover{color:#f5f2ec;border-color:#5a5246;background:#2e2a24}
 .mini-btn:active{transform:scale(.95)}
 .mini-btn.sell:disabled{opacity:.3;cursor:not-allowed}
