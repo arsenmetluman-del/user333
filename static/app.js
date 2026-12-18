@@ -32,7 +32,6 @@ const RARITY_COLOR = {
   legendary: '#fde047',
 };
 
-// Цены продажи: обычные нельзя, редкие 10, эпик 25, легенды 50
 const SELL_PRICE = { common: 0, rare: 10, epic: 25, legendary: 50 };
 
 const I18N = {
@@ -87,6 +86,10 @@ const I18N = {
     privacyLink: 'Политика конфиденциальности',
     aboutLink: 'О игре',
     helpTitle: 'Пояснение',
+    pinBtn: 'Закрепить',
+    unpinBtn: 'Открепить',
+    sellBtn: 'Продать',
+    cantSell: 'Нельзя',
   },
   en: {
     brand: 'MONK USER',
@@ -139,6 +142,10 @@ const I18N = {
     privacyLink: 'Privacy Policy',
     aboutLink: 'About the game',
     helpTitle: 'Explanation',
+    pinBtn: 'Pin',
+    unpinBtn: 'Unpin',
+    sellBtn: 'Sell',
+    cantSell: 'Can’t',
   },
 };
 
@@ -161,88 +168,33 @@ const HELP = {
   },
 };
 
-/* ---------- DOCS ---------- */
 const DOCS = {
   ru: {
     terms: {
       title: 'Соглашение пользователя',
-      html: `
-        <h3>1. Общие положения</h3>
-        <p>Настоящее Соглашение регулирует использование игры Monk User. Начиная игру, вы соглашаетесь с условиями.</p>
-        <h3>2. Игровой процесс</h3>
-        <p>Игра носит развлекательный характер. Все внутриигровые ценности (монки, юзернеймы) не являются реальной валютой и не подлежат обмену на деньги.</p>
-        <h3>3. Запреты</h3>
-        <p>Запрещено использование багов, читов, автоматизации и попыток взлома. Нарушение ведёт к блокировке.</p>
-        <h3>4. Ответственность</h3>
-        <p>Администрация не несёт ответственности за технические сбои и потерю прогресса.</p>
-      `,
+      html: `<h3>1. Общие положения</h3><p>Настоящее Соглашение регулирует использование игры Monk User. Начиная игру, вы соглашаетесь с условиями.</p><h3>2. Игровой процесс</h3><p>Игра носит развлекательный характер. Все внутриигровые ценности (монки, юзернеймы) не являются реальной валютой и не подлежат обмену на деньги.</p><h3>3. Запреты</h3><p>Запрещено использование багов, читов, автоматизации и попыток взлома. Нарушение ведёт к блокировке.</p><h3>4. Ответственность</h3><p>Администрация не несёт ответственности за технические сбои и потерю прогресса.</p>`,
     },
     privacy: {
       title: 'Политика конфиденциальности',
-      html: `
-        <h3>1. Какие данные мы собираем</h3>
-        <p>Мы можем собирать технические данные: идентификатор устройства, версию браузера, статистику действий в игре.</p>
-        <h3>2. Как используем</h3>
-        <p>Данные используются для улучшения игры, защиты от читов и аналитики.</p>
-        <h3>3. Передача третьим лицам</h3>
-        <p>Мы не продаём и не передаём ваши данные третьим лицам, кроме случаев, предусмотренных законом.</p>
-        <h3>4. Ваши права</h3>
-        <p>Вы можете запросить удаление ваших данных, связавшись с администрацией.</p>
-      `,
+      html: `<h3>1. Какие данные мы собираем</h3><p>Мы можем собирать технические данные: идентификатор устройства, версию браузера, статистику действий в игре.</p><h3>2. Как используем</h3><p>Данные используются для улучшения игры, защиты от читов и аналитики.</p><h3>3. Передача третьим лицам</h3><p>Мы не продаём и не передаём ваши данные третьим лицам, кроме случаев, предусмотренных законом.</p><h3>4. Ваши права</h3><p>Вы можете запросить удаление ваших данных, связавшись с администрацией.</p>`,
     },
     about: {
       title: 'О игре',
-      html: `
-        <h3>Monk User</h3>
-        <p>Monk User — игра-рулетка, в которой вы крутите и выбиваете уникальные юзернеймы разных редкостей: от обычных до легендарных.</p>
-        <h3>Механика</h3>
-        <p>Каждый час начисляется 50 бесплатных прокруток (лимит 50). Когда они заканчиваются — прокрутка стоит 1 монк.</p>
-        <h3>Редкости</h3>
-        <p>Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p>
-        <h3>Цель</h3>
-        <p>Собирайте коллекцию, продавайте ники, выполняйте задания и поднимайтесь в топе!</p>
-      `,
+      html: `<h3>Monk User</h3><p>Monk User — игра-рулетка, в которой вы крутите и выбиваете уникальные юзернеймы разных редкостей: от обычных до легендарных.</p><h3>Механика</h3><p>Каждый час начисляется 50 бесплатных прокруток (лимит 50). Когда они заканчиваются — прокрутка стоит 1 монк.</p><h3>Редкости</h3><p>Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p><h3>Цель</h3><p>Собирайте коллекцию, продавайте ники, выполняйте задания и поднимайтесь в топе!</p>`,
     },
   },
   en: {
     terms: {
       title: 'User Agreement',
-      html: `
-        <h3>1. General</h3>
-        <p>This Agreement governs the use of Monk User. By playing, you accept its terms.</p>
-        <h3>2. Gameplay</h3>
-        <p>The game is for entertainment. In-game items (monks, usernames) are not real currency and cannot be exchanged for money.</p>
-        <h3>3. Prohibited</h3>
-        <p>Use of bugs, cheats, automation, or hacking attempts is forbidden. Violations lead to a ban.</p>
-        <h3>4. Liability</h3>
-        <p>The administration is not responsible for technical failures or loss of progress.</p>
-      `,
+      html: `<h3>1. General</h3><p>This Agreement governs the use of Monk User. By playing, you accept its terms.</p><h3>2. Gameplay</h3><p>The game is for entertainment. In-game items (monks, usernames) are not real currency and cannot be exchanged for money.</p><h3>3. Prohibited</h3><p>Use of bugs, cheats, automation, or hacking attempts is forbidden. Violations lead to a ban.</p><h3>4. Liability</h3><p>The administration is not responsible for technical failures or loss of progress.</p>`,
     },
     privacy: {
       title: 'Privacy Policy',
-      html: `
-        <h3>1. Data we collect</h3>
-        <p>We may collect technical data: device ID, browser version, in-game action statistics.</p>
-        <h3>2. How we use it</h3>
-        <p>Data is used for improving the game, anti-cheat protection, and analytics.</p>
-        <h3>3. Third parties</h3>
-        <p>We do not sell or share your data with third parties, except as required by law.</p>
-        <h3>4. Your rights</h3>
-        <p>You may request deletion of your data by contacting the administration.</p>
-      `,
+      html: `<h3>1. Data we collect</h3><p>We may collect technical data: device ID, browser version, in-game action statistics.</p><h3>2. How we use it</h3><p>Data is used for improving the game, anti-cheat protection, and analytics.</p><h3>3. Third parties</h3><p>We do not sell or share your data with third parties, except as required by law.</p><h3>4. Your rights</h3><p>You may request deletion of your data by contacting the administration.</p>`,
     },
     about: {
       title: 'About the game',
-      html: `
-        <h3>Monk User</h3>
-        <p>Monk User is a roulette game where you spin and get unique usernames of different rarities: from Common to Legendary.</p>
-        <h3>Mechanics</h3>
-        <p>Every hour you get 50 free spins (limit 50). When they run out — a spin costs 1 monk.</p>
-        <h3>Rarities</h3>
-        <p>Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are always Legendary.</p>
-        <h3>Goal</h3>
-        <p>Collect names, sell them, complete tasks and climb the top!</p>
-      `,
+      html: `<h3>Monk User</h3><p>Monk User is a roulette game where you spin and get unique usernames of different rarities: from Common to Legendary.</p><h3>Mechanics</h3><p>Every hour you get 50 free spins (limit 50). When they run out — a spin costs 1 monk.</p><h3>Rarities</h3><p>Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are always Legendary.</p><h3>Goal</h3><p>Collect names, sell them, complete tasks and climb the top!</p>`,
     },
   },
 };
@@ -341,37 +293,27 @@ function renderCard(username, rarity, pop=false){
   const nameEl = $('#usernameText');
   const badge = $('#rarityBadge');
   const glow = $('#stageGlow');
-
   card.classList.remove('rarity-common','rarity-rare','rarity-epic','rarity-legendary');
   nameEl.classList.remove('common','rare','epic','legendary');
-
   card.classList.add('rarity-' + rarity);
   nameEl.classList.add(rarity);
   nameEl.textContent = '@' + username;
   badge.textContent = RARITY_LABEL[state.lang][rarity];
   badge.style.color = RARITY_COLOR[rarity];
-
   const glowColor = rarity === 'legendary' ? 'rgba(253,224,71,.5)'
     : rarity === 'epic' ? 'rgba(192,132,252,.45)'
     : rarity === 'rare' ? 'rgba(56,189,248,.42)'
     : 'rgba(148,163,184,.2)';
   glow.style.background = `radial-gradient(circle, ${glowColor} 0%, transparent 70%)`;
-
   if (pop) {
-    card.classList.remove('pop');
-    void card.offsetWidth;
-    card.classList.add('pop');
-    glow.classList.remove('flash');
-    void glow.offsetWidth;
-    glow.classList.add('flash');
+    card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    glow.classList.remove('flash'); void glow.offsetWidth; glow.classList.add('flash');
   }
 }
 
 function amberFlash(){
   const card = $('#mainCard');
-  card.classList.remove('amber-flash');
-  void card.offsetWidth;
-  card.classList.add('amber-flash');
+  card.classList.remove('amber-flash'); void card.offsetWidth; card.classList.add('amber-flash');
   setTimeout(() => card.classList.remove('amber-flash'), 450);
 }
 
@@ -384,7 +326,6 @@ async function doSpin(){
   ensureAudio();
   const btn = $('#spinBtn');
   btn.disabled = true;
-
   if (state.freeSpins > 0) {
     state.freeSpins -= 1;
     if (state.freeSpins === 0 && state.freeSpinTimer < Date.now()) {
@@ -395,31 +336,25 @@ async function doSpin(){
     updateCoins();
   }
   updateSpinCost();
-
   const card = $('#mainCard');
   card.classList.add('spinning');
   $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? 'Крутим...' : 'Spinning...'}`;
   $('#takeBtn').disabled = true;
   $('#takeBtn').classList.remove('got');
-
-  // Быстрая прокрутка: меньше запросов
   const totalDuration = 1500;
   const startTime = Date.now();
   let amberTimer = null;
-
   const amberLoop = () => {
     if (Date.now() - startTime > totalDuration - 300) return;
     amberFlash();
     amberTimer = setTimeout(amberLoop, 260 + Math.random() * 220);
   };
   amberTimer = setTimeout(amberLoop, 160);
-
   const interval = setInterval(async () => {
     const temp = await spinApi();
     renderCard(temp.username, temp.rarity);
     playTick();
   }, 140);
-
   setTimeout(async () => {
     clearInterval(interval);
     clearTimeout(amberTimer);
@@ -434,7 +369,6 @@ async function doSpin(){
     $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? 'Выпал ник — нажми «Забрать»' : 'Got a name — press "Take"'}`;
     $('#takeBtn').disabled = false;
     btn.disabled = false;
-
     if (!state.tasks.spins.done) {
       state.tasks.spins.cur = Math.min(state.tasks.spins.goal, state.tasks.spins.cur + 1);
       $('#taskSpinProg').textContent = state.tasks.spins.cur;
@@ -457,7 +391,6 @@ function takeCurrent(){
   renderInventory();
   updateInvStats();
   playWin('common');
-
   if (!state.tasks.takes.done) {
     state.tasks.takes.cur = Math.min(state.tasks.takes.goal, state.tasks.takes.cur + 1);
     $('#taskTakeProg').textContent = state.tasks.takes.cur;
@@ -483,17 +416,16 @@ function renderInventory(){
   let items = state.inventory.slice();
   if (state.filter !== 'all') items = items.filter(i => i.rarity === state.filter);
   items.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-
   if (!items.length) {
     list.innerHTML = `<div class="empty">${I18N[state.lang].emptyInv}</div>`;
     return;
   }
   const labels = RARITY_LABEL[state.lang];
+  const t = I18N[state.lang];
   list.innerHTML = items.map(i => {
     const price = SELL_PRICE[i.rarity];
-    const sellTitle = price > 0
-      ? (state.lang === 'ru' ? `Продать за ${price} ${pluralMonk(price)}` : `Sell for ${price} ${pluralMonk(price)}`)
-      : (state.lang === 'ru' ? 'Нельзя продать' : 'Cannot sell');
+    const pinText = i.pinned ? t.unpinBtn : t.pinBtn;
+    const sellText = price > 0 ? `${t.sellBtn} ${price}` : t.cantSell;
     return `
       <div class="inv-item" data-id="${i.id}">
         <div class="meta">
@@ -501,12 +433,13 @@ function renderInventory(){
           <span class="r">${labels[i.rarity]}</span>
         </div>
         <div class="actions">
-          <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin" title="${state.lang === 'ru' ? 'Закрепить' : 'Pin'}">
+          <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin">
             <svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
+            ${pinText}
           </button>
-          <button class="mini-btn sell" data-action="sell" ${price === 0 ? 'disabled' : ''} title="${sellTitle}">
+          <button class="mini-btn sell" data-action="sell" ${price === 0 ? 'disabled' : ''}>
             <svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>
-            ${price > 0 ? `<span>${price}</span>` : ''}
+            ${sellText}
           </button>
         </div>
       </div>
@@ -520,7 +453,6 @@ function renderInventory(){
       const action = btn.dataset.action;
       const item = state.inventory.find(x => String(x.id) === String(id));
       if (!item) return;
-
       if (action === 'pin') {
         item.pinned = !item.pinned;
         renderInventory();
@@ -534,7 +466,6 @@ function renderInventory(){
         renderInventory();
         playWin(item.rarity);
         $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `Продан @${item.username} за ${price} ${pluralMonk(price)}` : `Sold @${item.username} for ${price} ${pluralMonk(price)}`}`;
-
         if (!state.tasks.sells.done) {
           state.tasks.sells.cur = Math.min(state.tasks.sells.goal, state.tasks.sells.cur + 1);
           $('#taskSellProg').textContent = state.tasks.sells.cur;
@@ -576,7 +507,6 @@ function tickTimers(){
   }
 }
 
-/* ---------- DOCS ---------- */
 function openDoc(key){
   const d = DOCS[state.lang][key];
   $('#docTitle').textContent = d.title;
@@ -591,14 +521,10 @@ document.addEventListener('DOMContentLoaded', () => {
   renderInventory();
   updateInvStats();
 
-  // Вставляем 3D-монету в бонусы (в первый bonus-card)
+  // 3D-монета в бонусах
   const bonusTab = $('#tab-bonuses');
   if (bonusTab && !bonusTab.querySelector('.bonus-coin')) {
-    const coinHTML = `
-      <div class="bonus-coin" aria-hidden="true">
-        <div class="face"><span class="m">M</span></div>
-      </div>`;
-    // Вставляем в последнюю карточку (рефералка) — там просторно
+    const coinHTML = `<div class="bonus-coin" aria-hidden="true"><div class="face"><span class="m">M</span></div></div>`;
     const cards = bonusTab.querySelectorAll('.bonus-card');
     if (cards.length) {
       cards[cards.length - 1].insertAdjacentHTML('afterbegin', coinHTML);
@@ -608,31 +534,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   $('#spinBtn').addEventListener('click', doSpin);
   $('#takeBtn').addEventListener('click', takeCurrent);
-
   $$('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-
   $$('.chip').forEach(c => c.addEventListener('click', () => {
     $$('.chip').forEach(x => x.classList.remove('active'));
     c.classList.add('active');
     state.filter = c.dataset.filter;
     renderInventory();
   }));
-
   $('#settingsBtn').addEventListener('click', () => $('#settingsModal').classList.add('open'));
   $('#closeSettings').addEventListener('click', () => $('#settingsModal').classList.remove('open'));
   $('#themeToggle').addEventListener('change', e => document.body.classList.toggle('light', e.target.checked));
   $('#soundToggle').addEventListener('change', e => { state.soundOn = e.target.checked; });
   $('#langSelect').addEventListener('change', e => { state.lang = e.target.value; applyLang(); });
-
   $$('.settings-links a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openDoc(a.dataset.doc); }));
   $('#closeDoc').addEventListener('click', () => $('#docModal').classList.remove('open'));
-
   $$('.help-btn').forEach(btn => btn.addEventListener('click', () => {
     $('#helpText').textContent = HELP[state.lang][btn.dataset.help] || '';
     $('#helpModal').classList.add('open');
   }));
   $('#closeHelp').addEventListener('click', () => $('#helpModal').classList.remove('open'));
-
   $('#dailyBtn').addEventListener('click', () => {
     if (state.dailyAvailableAt > Date.now()) return;
     state.coins += 10;
@@ -642,14 +562,11 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#dailyBtn').disabled = true;
     playWin('rare');
   });
-
   $('#refBtn').addEventListener('click', () => {
     const msg = state.lang === 'ru' ? 'Реферальная система скоро будет доступна!' : 'Referral system coming soon!';
     alert(msg);
   });
-
   $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
-
   setInterval(tickTimers, 1000);
   tickTimers();
 });
