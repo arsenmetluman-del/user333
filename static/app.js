@@ -147,7 +147,7 @@ const I18N = {
 const HELP = {
   ru: {
     spin: 'Здесь ты крутишь рулетку и выбиваешь юзернеймы. Сначала тратятся бесплатные прокрутки (50 в час). Когда они закончатся — 1 прокрутка стоит 1 монк. Если прокрутил дальше, не нажав «Забрать», ник не сохраняется.',
-    chances: 'Шансы: Обычный — 95%, Редкий — 4%, Эпический — 1%, Легендарный — 0.01%. Легендарные ники — самые редкие и ценные.',
+    chances: 'Шансы: Обычный — 94.9%, Редкий — 4%, Эпический — 1%, Легендарный — 0.1%. Легендарные ники — самые редкие и ценные.',
     inventory: 'Тут хранятся все ники, которые ты забрал. Можно фильтровать по редкости, продавать за монки и закреплять.',
     market: 'Рынок — место, где игроки покупают и продают ники за монки.',
     top: 'Топ — рейтинг лучших игроков.',
@@ -155,7 +155,7 @@ const HELP = {
   },
   en: {
     spin: 'Spin the wheel to get usernames. Free spins are used first (50 per hour). When they run out — 1 spin costs 1 monk. If you spin again without pressing "Take", the name is lost.',
-    chances: 'Chances: Common — 95%, Rare — 4%, Epic — 1%, Legendary — 0.01%. Legendary names are the rarest and most valuable.',
+    chances: 'Chances: Common — 94.9%, Rare — 4%, Epic — 1%, Legendary — 0.1%. Legendary names are the rarest and most valuable.',
     inventory: 'All claimed names are stored here. Filter by rarity, sell for monks, or pin.',
     market: 'The market is where players buy and sell names for monks.',
     top: 'Top — rating of the best players.',
@@ -200,7 +200,7 @@ const DOCS = {
         <h3>Механика</h3>
         <p>Каждый час начисляется 50 бесплатных прокруток (лимит 50). Когда они заканчиваются — прокрутка стоит 1 монк.</p>
         <h3>Редкости</h3>
-        <p>Обычный — 95%, Редкий — 4%, Эпический — 1%, Легендарный — 0.01%. Любые 4 символа — всегда легендарный.</p>
+        <p>Обычный — 94.9%, Редкий — 4%, Эпический — 1%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p>
         <h3>Цель</h3>
         <p>Собирайте коллекцию, продавайте ники, выполняйте задания и поднимайтесь в топе!</p>
       `,
@@ -241,7 +241,7 @@ const DOCS = {
         <h3>Mechanics</h3>
         <p>Every hour you get 50 free spins (limit 50). When they run out — a spin costs 1 monk.</p>
         <h3>Rarities</h3>
-        <p>Common — 95%, Rare — 4%, Epic — 1%, Legendary — 0.01%. Any 4 characters are always Legendary.</p>
+        <p>Common — 94.9%, Rare — 4%, Epic — 1%, Legendary — 0.1%. Any 4 characters are always Legendary.</p>
         <h3>Goal</h3>
         <p>Collect names, sell them, complete tasks and climb the top!</p>
       `,
@@ -283,7 +283,7 @@ function playTick(){
   const g = audioCtx.createGain();
   o.type = 'triangle';
   o.frequency.value = 620 + Math.random() * 180;
-  g.gain.setValueAtTime(0.025, audioCtx.currentTime);
+  g.gain.setValueAtTime(0.022, audioCtx.currentTime);
   g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
   o.connect(g).connect(audioCtx.destination);
   o.start();
@@ -293,18 +293,19 @@ function playWin(rarity){
   if (!state.soundOn) return;
   ensureAudio();
   if (!audioCtx) return;
-  const base = rarity === 'legendary' ? 880 : rarity === 'epic' ? 660 : rarity === 'rare' ? 520 : 400;
-  [0, 0.07, 0.14].forEach((delay, i) => {
+  const base = rarity === 'legendary' ? 980 : rarity === 'epic' ? 720 : rarity === 'rare' ? 560 : 420;
+  const notes = rarity === 'legendary' ? [0,0.08,0.16,0.24,0.32] : [0,0.08,0.16];
+  notes.forEach((delay, i) => {
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
-    o.type = 'sine';
-    o.frequency.value = base * (1 + i * 0.25);
+    o.type = rarity === 'legendary' ? 'triangle' : 'sine';
+    o.frequency.value = base * (1 + i * 0.22);
     g.gain.setValueAtTime(0.0001, audioCtx.currentTime + delay);
-    g.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + delay + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.18);
+    g.gain.exponentialRampToValueAtTime(rarity === 'legendary' ? 0.085 : 0.065, audioCtx.currentTime + delay + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.22);
     o.connect(g).connect(audioCtx.destination);
     o.start(audioCtx.currentTime + delay);
-    o.stop(audioCtx.currentTime + delay + 0.2);
+    o.stop(audioCtx.currentTime + delay + 0.24);
   });
 }
 
@@ -416,15 +417,16 @@ async function doSpin(){
   const amberLoop = () => {
     if (Date.now() - startTime > totalDuration - 350) return;
     amberFlash();
-    amberTimer = setTimeout(amberLoop, 260 + Math.random() * 220);
+    amberTimer = setTimeout(amberLoop, 280 + Math.random() * 240);
   };
-  amberTimer = setTimeout(amberLoop, 180);
+  amberTimer = setTimeout(amberLoop, 200);
 
+  // реже запросы (150мс вместо 80мс) — чтобы на Vercel не лагало
   const interval = setInterval(async () => {
     const temp = await spinApi();
     renderCard(temp.username, temp.rarity);
     playTick();
-  }, 80);
+  }, 150);
 
   setTimeout(async () => {
     clearInterval(interval);
@@ -603,8 +605,8 @@ document.addEventListener('DOMContentLoaded', () => {
   renderInventory();
   updateInvStats();
 
-  // старт: пустая карточка @—
-  $('#usernameText').textContent = '@—';
+  // старт: @name
+  $('#usernameText').textContent = '@name';
 
   $('#spinBtn').addEventListener('click', doSpin);
   $('#takeBtn').addEventListener('click', takeCurrent);
