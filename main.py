@@ -70,7 +70,6 @@ def gen_public_id():
 async def ensure_player(db, user):
     row = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", user["telegram_id"])
     if not row:
-        # генерируем уникальный public_id
         for _ in range(20):
             pid = gen_public_id()
             exists = await db.fetchval("SELECT 1 FROM players WHERE public_id=$1", pid)
@@ -132,7 +131,6 @@ def gen_legendary():
     return "aaaa"
 
 async def generate_unique_username(db):
-    """Генерирует ник с редкостью, проверяет уникальность в БД."""
     for _ in range(30):
         r = random.random()
         if r < 0.001:
@@ -143,17 +141,15 @@ async def generate_unique_username(db):
             username, rarity = gen_rare(), "rare"
         else:
             username, rarity = gen_common(), "common"
-        # Проверяем уникальность (инвентарь + текущий выпавший)
         exists = await db.fetchval(
             "SELECT 1 FROM inventory WHERE username=$1 UNION SELECT 1 FROM players WHERE current_username=$1 LIMIT 1",
             username
         )
         if not exists:
             return username, rarity
-    # fallback
     return gen_common(), "common"
 
-# ---------- PROFILE ----------
+# ---------- ME ----------
 @app.get("/api/me")
 async def me(user: dict = Depends(get_user), db=Depends(get_db)):
     row = await ensure_player(db, user)
@@ -184,6 +180,33 @@ async def me(user: dict = Depends(get_user), db=Depends(get_db)):
         },
         "daily_available_at": row["daily_available_at"],
         "free_spin_timer": row["free_spin_timer"],
+    }
+
+# ---------- PUBLIC PROFILE (без Telegram ID и @username) ----------
+@app.get("/api/profile/{public_id}")
+async def public_profile(public_id: str, user: dict = Depends(get_user), db=Depends(get_db)):
+    row = await db.fetchrow(
+        "SELECT id, public_id, vip, banned, total_spins, best_drop FROM players WHERE public_id=$1",
+        public_id
+    )
+    if not row:
+        raise HTTPException(404, "Player not found")
+    inv = await db.fetch(
+        "SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity",
+        row["id"]
+    )
+    counts = {r["rarity"]: r["cnt"] for r in inv}
+    return {
+        "public_id": row["public_id"],
+        "vip": row["vip"],
+        "total_spins": row["total_spins"],
+        "best_drop": row["best_drop"],
+        "inventory_counts": {
+            "common": counts.get("common", 0),
+            "rare": counts.get("rare", 0),
+            "epic": counts.get("epic", 0),
+            "legendary": counts.get("legendary", 0),
+        },
     }
 
 # ---------- SPIN ----------
@@ -218,7 +241,6 @@ async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
             "UPDATE players SET coins=$1, free_spins=$2, free_spin_timer=$3, current_username=$4, current_rarity=$5, took=false, total_spins=total_spins+1 WHERE telegram_id=$6",
             coins, free_spins, timer, username, rarity, user["telegram_id"]
         )
-        # обновляем best_drop (если редкость выше текущей)
         rank = {"common":1,"rare":2,"epic":3,"legendary":4}
         cur_best = row["best_drop"]
         if not cur_best or rank[rarity] > rank.get(cur_best, 0):
@@ -233,8 +255,8 @@ async def take(user: dict = Depends(get_user), db=Depends(get_db)):
         if not row or not row["current_username"] or row["took"]:
             raise HTTPException(400, "Nothing to take")
         await db.execute(
-            "INSERT INTO inventory (player_id, username, rarity) VALUES ($1,$2,$3)",
-            row["id"], row["current_username"], row["current_rarity"]
+            "INSERT INTO inventory (player_id, username, rarity, owner_public_id) VALUES ($1,$2,$3,$4)",
+            row["id"], row["current_username"], row["current_rarity"], row["public_id"]
         )
         await db.execute("UPDATE players SET took=true WHERE telegram_id=$1", user["telegram_id"])
         return {"ok": True}
@@ -257,7 +279,7 @@ async def daily(user: dict = Depends(get_user), db=Depends(get_db)):
 async def inventory(user: dict = Depends(get_user), db=Depends(get_db)):
     await ensure_player(db, user)
     rows = await db.fetch(
-        "SELECT i.id, i.username, i.rarity, i.pinned FROM inventory i JOIN players p ON p.id=i.player_id WHERE p.telegram_id=$1 ORDER BY i.pinned DESC, i.id DESC",
+        "SELECT i.id, i.username, i.rarity, i.pinned, i.owner_public_id FROM inventory i JOIN players p ON p.id=i.player_id WHERE p.telegram_id=$1 ORDER BY i.pinned DESC, i.id DESC",
         user["telegram_id"]
     )
     return [dict(r) for r in rows]
@@ -306,7 +328,7 @@ async def delete_item(body: ItemBody, user: dict = Depends(get_user), db=Depends
         await db.execute("DELETE FROM inventory WHERE id=$1", body.item_id)
         return {"ok": True}
 
-# ---------- ADMIN (заглушки, полная админка — на этапе 5) ----------
+# ---------- ADMIN ----------
 class AdminGiveBody(BaseModel):
     telegram_id: int
     amount: int = Field(gt=0, le=100000)
