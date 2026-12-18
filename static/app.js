@@ -6,7 +6,6 @@ const state = {
   inventory: [], current: null, took: false, filter: 'all',
   soundOn: true, lang: 'ru', dailyAvailableAt: 0, pendingAction: null,
   me: null, isAdmin: false, vip: false,
-  tasks: { spins:{cur:0,goal:5,reward:10,done:false}, takes:{cur:0,goal:3,reward:15,done:false}, sells:{cur:0,goal:1,reward:20,done:false} },
 };
 
 const RARITY_LABEL = { ru:{common:'ОБЫЧНЫЙ',rare:'РЕДКИЙ',epic:'ЭПИЧЕСКИЙ',legendary:'ЛЕГЕНДАРНЫЙ'}, en:{common:'COMMON',rare:'RARE',epic:'EPIC',legendary:'LEGENDARY'} };
@@ -35,7 +34,7 @@ function fmtTime(ms){ if(ms<0) ms=0; const s=Math.floor(ms/1000); return `${Stri
 
 function applyLang(){ const t=I18N[state.lang]; $$('[data-i18n]').forEach(el=>{const k=el.dataset.i18n; if(t[k]!==undefined) el.textContent=t[k];}); document.documentElement.lang=state.lang; if(state.current) renderCard(state.current.username,state.current.rarity); renderInventory(); updateInvStats(); updateSpinCost(); }
 function updateCoins(){ $('#coins').textContent=state.coins; }
-function updateSpinCost(){ const el=$('#spinCost'); if(!el) return; const maxFree = state.vip ? 100 : 50; el.textContent=state.freeSpins>0?(state.lang==='ru'?`бесплатно (${state.freeSpins})`:`free (${state.freeSpins})`):(state.lang==='ru'?'1 монк':'1 monk'); }
+function updateSpinCost(){ const el=$('#spinCost'); if(!el) return; el.textContent=state.freeSpins>0?(state.lang==='ru'?`бесплатно (${state.freeSpins})`:`free (${state.freeSpins})`):(state.lang==='ru'?'1 монк':'1 monk'); }
 
 function renderCard(username, rarity, pop=false){
   const badge=$('#rarityBadge'), nameEl=$('#usernameText'), glow=$('#stageGlow'), stage=document.querySelector('.spin-stage');
@@ -76,7 +75,11 @@ async function takeCurrent(){
 }
 
 async function loadInventory(){
-  try{ const items=await api('/api/inventory'); state.inventory=items.map(i=>({id:i.id,username:i.username,rarity:i.rarity,pinned:i.pinned})); renderInventory(); updateInvStats(); }catch(e){}
+  try{
+    const items=await api('/api/inventory');
+    state.inventory=items.map(i=>({id:i.id,username:i.username,rarity:i.rarity,pinned:i.pinned,owner_public_id:i.owner_public_id}));
+    renderInventory(); updateInvStats();
+  }catch(e){}
 }
 function updateInvStats(){ const inv=state.inventory; $('#invCount').textContent=inv.length; $('#invCommon').textContent=inv.filter(i=>i.rarity==='common').length; $('#invRare').textContent=inv.filter(i=>i.rarity==='rare').length; $('#invEpic').textContent=inv.filter(i=>i.rarity==='epic').length; $('#invLegendary').textContent=inv.filter(i=>i.rarity==='legendary').length; }
 
@@ -88,7 +91,12 @@ function renderInventory(){
   const labels=RARITY_LABEL[state.lang], t=I18N[state.lang];
   list.innerHTML=items.map(i=>{
     const price=SELL_PRICE[i.rarity]; const pinText=i.pinned?t.unpinBtn:t.pinBtn; const exText=price>0?`${t.exchangeBtn} ${price}`:t.cantExchange;
-    return `<div class="inv-item" data-id="${i.id}"><div class="meta"><span class="r">${labels[i.rarity]}</span><span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span></div>
+    return `<div class="inv-item" data-id="${i.id}">
+      <div class="meta">
+        <span class="r">${labels[i.rarity]}</span>
+        <span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span>
+        ${i.owner_public_id ? `<span class="owner">Владелец: <a href="#" onclick="openPublicProfile('${i.owner_public_id}');return false;">#${i.owner_public_id}</a></span>` : ''}
+      </div>
       <div class="actions">
         <button class="mini-btn pin ${i.pinned?'active':''}" data-action="pin" title="${pinText}"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>${pinText}</button>
         <button class="mini-btn sell" data-action="exchange" ${price===0?'disabled':''} title="${exText}"><svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>${price>0?`${t.exchangeBtn} ${price}`:t.cantExchange}</button>
@@ -129,7 +137,6 @@ function tickTimers(){
 
 function openDoc(key){ const docs={ru:{terms:{title:'Соглашение',html:`<h3>1. Общие положения</h3><p>Monk User.</p>`},privacy:{title:'Политика конфиденциальности',html:`<h3>1. Данные</h3><p>Технические данные.</p>`},about:{title:'О игре',html:`<h3>Monk User</h3><p>Игра-рулетка.</p>`}},en:{terms:{title:'Terms',html:`<h3>1. General</h3><p>Monk User.</p>`},privacy:{title:'Privacy',html:`<h3>1. Data</h3><p>Technical data.</p>`},about:{title:'About',html:`<h3>Monk User</h3><p>Roulette game.</p>`}}}; const d=docs[state.lang][key]; $('#docTitle').textContent=d.title; $('#docBody').innerHTML=d.html; $('#docModal').classList.add('open'); }
 
-/* ---------- ME / PROFILE ---------- */
 async function loadMe(){
   try{
     const me = await api('/api/me');
@@ -142,7 +149,6 @@ async function loadMe(){
     state.isAdmin = me.is_admin;
     state.vip = me.vip;
 
-    // Шапка
     const tg = window.Telegram?.WebApp?.initDataUnsafe?.user || {};
     const avatar = tg.photo_url || '';
     $('#avatar').src = avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%2326231e%22/%3E%3Cpath d=%22M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z%22 fill=%22%239c958a%22/%3E%3C/svg%3E';
@@ -153,12 +159,10 @@ async function loadMe(){
     updateCoins(); updateSpinCost();
     $('#totalSpins').textContent = me.total_spins;
 
-    // Бонусы
     $('#vipStatus').textContent = me.vip ? 'Активен' : 'Не активен';
     $('#vipBtn').textContent = me.vip ? 'VIP активен' : 'Купить VIP';
     $('#vipBtn').disabled = me.vip;
 
-    // Профиль модалка (данные)
     $('#profileAvatar').src = $('#avatar').src;
     $('#profileName').textContent = '@' + (me.username || tg.username || 'user');
     $('#profileId').textContent = '#' + me.public_id;
@@ -178,16 +182,35 @@ async function loadMe(){
   }
 }
 
-/* ---------- INIT ---------- */
+async function openPublicProfile(publicId){
+  try {
+    const p = await api('/api/profile/' + publicId);
+    $('#pubProfileId').textContent = '#' + p.public_id;
+    $('#pubProfileVip').style.display = p.vip ? 'block' : 'none';
+    $('#pubStatSpins').textContent = p.total_spins;
+    $('#pubStatBest').textContent = p.best_drop ? RARITY_LABEL[state.lang][p.best_drop] : '—';
+    $('#pubStatCommon').textContent = p.inventory_counts.common;
+    $('#pubStatRare').textContent = p.inventory_counts.rare;
+    $('#pubStatEpic').textContent = p.inventory_counts.epic;
+    $('#pubStatLegend').textContent = p.inventory_counts.legendary;
+    $('#pubProfileModal').classList.add('open');
+  } catch (e) {
+    alert(e.message);
+  }
+}
+window.openPublicProfile = openPublicProfile;
+
 document.addEventListener('DOMContentLoaded', async () => {
   if(window.Telegram?.WebApp){ window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
   updateCoins(); updateSpinCost(); renderInventory(); updateInvStats();
+
   const bonusTab = $('#tab-bonuses');
   if (bonusTab && !bonusTab.querySelector('.bonus-coin')) {
     const coinHTML = `<div class="bonus-coin" aria-hidden="true"><div class="face"><span class="m">M</span></div></div>`;
     const refCard = bonusTab.querySelector('.ref-card');
     if (refCard) refCard.insertAdjacentHTML('afterbegin', coinHTML);
   }
+
   $('#spinBtn').addEventListener('click', doSpin);
   $('#takeBtn').addEventListener('click', takeCurrent);
   $$('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
