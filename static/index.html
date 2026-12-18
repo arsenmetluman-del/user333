@@ -10,7 +10,7 @@
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <span class="brand-dot"></span>
+      <span class="brand-mark">M</span>
       <span class="brand-name" data-i18n="brand">MONK USER</span>
     </div>
     <div class="top-right">
@@ -19,7 +19,7 @@
         <span id="coins">50</span>
       </div>
       <button class="icon-btn" id="settingsBtn" title="Настройки">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.5 7.5 0 0 0-2.6-1.5L14.3 3h-3.6l-.4 2.4a7.5 7.5 0 0 0-2.6 1.5l-2-.8-1.8 3.1 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h3.6l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2 .8 1.8-3.1z"/></svg>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
       </button>
     </div>
   </header>
@@ -32,23 +32,22 @@
         <button class="help-btn" data-help="spin">?</button>
       </div>
 
-      <div class="card-stage">
-        <div class="stage-glow" id="stageGlow"></div>
-        <div class="username-card" id="mainCard">
-          <span class="uc-badge" id="rarityBadge">ОБЫЧНЫЙ</span>
-          <span class="uc-name" id="usernameText">@name</span>
-        </div>
+      <!-- НОВЫЙ БЛОК ВМЕСТО КАРТОЧКИ -->
+      <div class="spin-stage">
+        <div class="spin-glow" id="stageGlow"></div>
+        <div class="rarity-badge" id="rarityBadge">ОБЫЧНЫЙ</div>
+        <div class="big-username" id="usernameText">@name</div>
+        <div class="spin-divider"></div>
+        <div class="hint" id="hintText"><span class="hint-dot"></span> <span data-i18n="hintSpin">Нажми «Крутить»</span></div>
       </div>
 
-      <div class="hint" id="hintText"><span class="hint-dot"></span> <span data-i18n="hintSpin">Нажми «Крутить»</span></div>
-
       <div class="spin-controls">
-        <button class="btn btn-spin" id="spinBtn">
+        <button class="btn btn-primary" id="spinBtn">
           <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
           <span data-i18n="spinBtn">Крутить</span>
           <span class="btn-cost" id="spinCost">бесплатно (50)</span>
         </button>
-        <button class="btn btn-take" id="takeBtn" disabled>
+        <button class="btn btn-ghost" id="takeBtn" disabled>
           <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
           <span data-i18n="takeBtn">Забрать</span>
         </button>
@@ -112,7 +111,7 @@
       <div class="tab-head"><h1 data-i18n="bonusTitle">Бонусы.</h1><p class="subtitle" data-i18n="bonusSubtitle">Ежедневный бонус, задания и рефералка.</p><button class="help-btn" data-help="bonuses">?</button></div>
       <div class="bonus-card">
         <div class="bonus-head"><span data-i18n="dailyBonus">Ежедневный бонус</span><span class="bonus-timer" id="dailyTimer">24:00:00</span></div>
-        <button class="btn btn-bonus" id="dailyBtn"><span data-i18n="dailyTake">Забрать 10 монков</span></button>
+        <button class="btn btn-primary" id="dailyBtn"><span data-i18n="dailyTake">Забрать 10 монков</span></button>
       </div>
       <div class="bonus-card">
         <div class="bonus-head"><span data-i18n="tasksLabel">Ежедневные задания</span></div>
@@ -125,17 +124,27 @@
       <div class="bonus-card ref-card">
         <div class="bonus-head"><span data-i18n="refLabel">Приглашай друзей</span></div>
         <p class="bonus-desc" data-i18n="refDesc">Вам +25 монков, другу +25 монков.</p>
-        <button class="btn btn-ref small" id="refBtn"><span data-i18n="refBtn">Пригласить</span></button>
+        <button class="btn btn-primary small" id="refBtn"><span data-i18n="refBtn">Пригласить</span></button>
       </div>
     </section>
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="spin" title="Крутить"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span data-i18n="navSpin">Крутить</span></button>
-    <button class="nav-btn" data-tab="inventory" title="Склад"><svg viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8l2-4h12l2 4"/><path d="M9 12h6"/></svg><span data-i18n="navInv">Склад</span></button>
-    <button class="nav-btn" data-tab="market" title="Рынок"><svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg><span data-i18n="navMarket">Рынок</span></button>
-    <button class="nav-btn" data-tab="top" title="Топ"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M6 5H4a2 2 0 0 0 2 4M18 5h2a2 2 0 0 1-2 4M12 12v5M8 21h8M10 17h4"/></svg><span data-i18n="navTop">Топ</span></button>
-    <button class="nav-btn" data-tab="bonuses" title="Бонусы"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-2s3 2 6 2c3 0 6 0 6-2s-4-2-6 2"/></svg><span data-i18n="navBonus">Бонусы</span></button>
+    <button class="nav-btn active" data-tab="spin" title="Крутить">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="inventory" title="Склад">
+      <svg viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8l2-4h12l2 4"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="market" title="Рынок">
+      <svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="top" title="Топ">
+      <svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M6 5H4a2 2 0 0 0 2 4M18 5h2a2 2 0 0 1-2 4M12 12v5M8 21h8M10 17h4"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="bonuses" title="Бонусы">
+      <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-2s3 2 6 2c3 0 6 0 6-2s-4-2-6 2"/></svg>
+    </button>
   </nav>
 
   <div class="modal" id="settingsModal">
@@ -161,8 +170,8 @@
       <div class="modal-head"><h2 data-i18n="confirmTitle">Подтверждение</h2><button class="close-btn" id="closeConfirm">✕</button></div>
       <p id="confirmText"></p>
       <div class="confirm-actions">
-        <button class="btn btn-take" id="confirmNo" data-i18n="noBtn">Нет</button>
-        <button class="btn btn-spin" id="confirmYes" data-i18n="yesBtn">Да</button>
+        <button class="btn btn-ghost" id="confirmNo" data-i18n="noBtn">Нет</button>
+        <button class="btn btn-primary" id="confirmYes" data-i18n="yesBtn">Да</button>
       </div>
     </div>
   </div>
