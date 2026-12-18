@@ -33,7 +33,7 @@ body{
 .coin-icon{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff8e1,#f6c86e 45%,#b8862e 100%);color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center;text-shadow:0 1px 2px rgba(60,40,0,.6);border:1.5px solid #ffe9b0}
 .icon-btn{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line-2);color:#d8d2c6;cursor:pointer;display:grid;place-items:center;transition:.3s}
 .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.icon-btn:hover{background:#2e2a24;color:#fff;transform:rotate(35deg)}
+.icon-btn:hover{background:#2e2a24;color:#fff;transform:rotate(90deg)}
 
 /* CONTENT */
 .content{flex:1;padding:6px 18px 24px}
@@ -47,13 +47,15 @@ body{
 .help-btn:hover{color:#fff;border-color:#5a5246;transform:scale(1.1)}
 .help-btn.small{position:static;width:22px;height:22px;font-size:12px}
 
-/* SPIN STAGE */
+/* SPIN STAGE — усиленное 3D-вращение при наведении */
 .spin-stage{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
   min-height:230px;margin:14px 0 18px;padding:20px 0;
   border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  overflow:hidden;
+  overflow:hidden;perspective:900px;transform-style:preserve-3d;
+  transition:transform .5s cubic-bezier(.2,.8,.3,1);
 }
+.spin-stage:hover{transform:rotateX(6deg) rotateY(-6deg)}
 .spin-glow{position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none;transition:.5s ease;background:rgba(245,242,236,.1);z-index:0;animation:glowPulse 4s ease-in-out infinite}
 @keyframes glowPulse{0%,100%{transform:scale(1);opacity:.45}50%{transform:scale(1.12);opacity:.7}}
 .rarity-badge{
@@ -63,8 +65,9 @@ body{
 }
 .big-username{
   position:relative;z-index:1;font-size:48px;font-weight:900;letter-spacing:-1.5px;
-  text-align:center;word-break:break-all;line-height:1.05;transition:color .3s ease, text-shadow .3s ease;
+  text-align:center;word-break:break-all;line-height:1.05;transition:color .3s ease, text-shadow .3s ease, transform .4s cubic-bezier(.2,.8,.3,1);
 }
+.spin-stage:hover .big-username{transform:translateZ(30px) scale(1.04)}
 .big-username.common{color:#f5f2ec}
 .big-username.rare{color:var(--rare);text-shadow:0 0 30px rgba(124,196,255,.55)}
 .big-username.epic{color:var(--epic);text-shadow:0 0 30px rgba(185,156,255,.6)}
@@ -115,7 +118,7 @@ body{
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
 .dot.common{background:#f5f2ec}.dot.rare{background:var(--rare)}.dot.epic{background:var(--epic)}.dot.legendary{background:var(--legend)}
 
-/* INVENTORY */
+/* INVENTORY — крупные кнопки и компактные карточки */
 .inv-stats{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
 .inv-count{font-size:40px;font-weight:900;line-height:1}
 .inv-label{font-size:11px;color:var(--text-dim);letter-spacing:1.5px;margin:6px 0 10px}
@@ -127,14 +130,22 @@ body{
 .chip.active{background:#f5f2ec;color:#121110;border-color:#f5f2ec;font-weight:800}
 
 .inv-list{display:flex;flex-direction:column;gap:10px}
-.inv-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;transition:.25s;animation:fade .3s ease}
+.inv-item{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:12px 14px;transition:.25s;animation:fade .3s ease;
+}
 .inv-item:hover{border-color:var(--line-2);transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.35)}
 .inv-item .meta{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
-.inv-item .name{font-weight:900;font-size:17px;word-break:break-all;line-height:1.2}
+.inv-item .name{font-weight:900;font-size:16px;word-break:break-all;line-height:1.2}
 .inv-item .r{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1.2px}
-.inv-item .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;width:108px}
-.mini-btn{height:34px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;font-weight:700;font-family:inherit;transition:.2s}
-.mini-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.inv-item .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;width:128px}
+.mini-btn{
+  height:38px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-2);
+  color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  gap:5px;font-size:11px;font-weight:700;font-family:inherit;transition:.2s;white-space:nowrap;
+}
+.mini-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mini-btn:hover{color:#f5f2ec;border-color:#5a5246;background:#2e2a24}
 .mini-btn:active{transform:scale(.95)}
 .mini-btn.sell:disabled{opacity:.3;cursor:not-allowed}
@@ -172,7 +183,7 @@ body{
 .bottom-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:440px;display:flex;justify-content:space-around;align-items:center;background:rgba(24,22,19,.92);backdrop-filter:blur(18px);border:1px solid var(--line-2);border-radius:999px;padding:10px 12px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .nav-btn{width:52px;height:52px;border-radius:50%;background:transparent;border:none;color:#6e675c;cursor:pointer;display:grid;place-items:center;transition:.25s}
 .nav-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nav-btn:hover{color:#c9c2b6}
+.nav-btn:hover{color:#c9c2b6;transform:translateY(-2px)}
 .nav-btn.active{color:#121110;background:#f5f2ec;transform:translateY(-2px);box-shadow:0 6px 18px rgba(245,242,236,.2)}
 .nav-btn.active svg{stroke:#121110}
 
