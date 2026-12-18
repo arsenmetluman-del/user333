@@ -8,7 +8,7 @@ import string
 from urllib.parse import parse_qsl
 
 import asyncpg
-from fastapi import FastAPI, Header, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Query
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -47,13 +47,11 @@ def verify_init_data(init_data: str) -> dict:
         raise ValueError("stale")
     return pairs
 
-async def get_user(authorization: str = Header(...)) -> dict:
-    if not authorization.startswith("tma "):
-        print("AUTH ERROR: Invalid header format:", authorization[:50])
+async def get_user(initData: str = Query(...)) -> dict:
+    if not initData:
         raise HTTPException(401, "Invalid auth")
-    init_data = authorization[4:]
     try:
-        fields = verify_init_data(init_data)
+        fields = verify_init_data(initData)
         user = json.loads(fields["user"])
         return {
             "telegram_id": user["id"],
@@ -63,7 +61,6 @@ async def get_user(authorization: str = Header(...)) -> dict:
         }
     except Exception as e:
         print("AUTH ERROR:", repr(e))
-        print("INIT DATA:", init_data[:200])
         raise HTTPException(401, str(e))
 
 # ---------- PLAYER ----------
