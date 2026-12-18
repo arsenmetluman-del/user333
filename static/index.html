@@ -28,7 +28,7 @@
     <section class="tab active" id="tab-spin">
       <div class="tab-head">
         <h1 data-i18n="spinTitle">Каждый юзернейм уникален.</h1>
-        <p class="subtitle" data-i18n="spinSubtitle">Крути, забирай, продавай.</p>
+        <p class="subtitle" data-i18n="spinSubtitle">Крути, забирай, обменивай.</p>
         <button class="help-btn" data-help="spin">?</button>
       </div>
 
@@ -50,7 +50,7 @@
 
       <div class="spin-controls">
         <button class="btn btn-spin" id="spinBtn">
-          <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
           <span data-i18n="spinBtn">Крутить</span>
           <span class="btn-cost" id="spinCost">бесплатно (50)</span>
         </button>
@@ -169,7 +169,7 @@
           </div>
           <div class="task-item">
             <div class="task-info">
-              <span class="task-name" data-i18n="taskSell">Продай 1 ник</span>
+              <span class="task-name" data-i18n="taskSell">Обменяй 1 ник</span>
               <span class="task-progress"><span id="taskSellProg">0</span>/1</span>
             </div>
             <span class="task-reward">+20 M</span>
@@ -177,10 +177,10 @@
         </div>
       </div>
 
-      <div class="bonus-card">
+      <div class="bonus-card ref-card">
         <div class="bonus-head"><span data-i18n="refLabel">Приглашай друзей</span></div>
         <p class="bonus-desc" data-i18n="refDesc">Вам +25 монков, другу +25 монков.</p>
-        <button class="btn btn-ref" id="refBtn">
+        <button class="btn btn-ref small" id="refBtn">
           <span data-i18n="refBtn">Пригласить</span>
         </button>
       </div>
@@ -189,7 +189,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="spin" title="Крутить">
-      <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
       <span data-i18n="navSpin">Крутить</span>
     </button>
     <button class="nav-btn" data-tab="inventory" title="Склад">
@@ -216,7 +216,6 @@
       <div class="settings-list">
         <label class="setting-row"><span data-i18n="soundLabel">Звуки</span><span class="switch"><input type="checkbox" id="soundToggle" checked><span class="slider"></span></span></label>
         <label class="setting-row"><span data-i18n="notifLabel">Уведомления</span><span class="switch"><input type="checkbox" checked><span class="slider"></span></span></label>
-        <label class="setting-row"><span data-i18n="themeLabel">Светлая тема</span><span class="switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></span></label>
         <label class="setting-row"><span data-i18n="langLabel">Язык</span><select id="langSelect"><option value="ru">Русский</option><option value="en">English</option></select></label>
       </div>
       <div class="settings-links">
@@ -238,6 +237,17 @@
     <div class="modal-content doc-content">
       <div class="modal-head"><h2 id="docTitle"></h2><button class="close-btn" id="closeDoc">✕</button></div>
       <div class="doc-body" id="docBody"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="confirmModal">
+    <div class="modal-content">
+      <div class="modal-head"><h2 data-i18n="confirmTitle">Подтверждение</h2><button class="close-btn" id="closeConfirm">✕</button></div>
+      <p id="confirmText"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-take" id="confirmNo" data-i18n="noBtn">Нет</button>
+        <button class="btn btn-spin" id="confirmYes" data-i18n="yesBtn">Да</button>
+      </div>
     </div>
   </div>
 </div>
