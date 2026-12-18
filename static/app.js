@@ -1,7 +1,6 @@
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
-/* ---------- STATE ---------- */
 const state = {
   coins: 50,
   freeSpins: 50,
@@ -19,7 +18,6 @@ const state = {
     takes: { cur: 0, goal: 3, reward: 15, done: false },
     sells: { cur: 0, goal: 1, reward: 20, done: false },
   },
-  refCount: 0,
 };
 
 const RARITY_LABEL = {
@@ -34,9 +32,9 @@ const RARITY_COLOR = {
   legendary: '#fde047',
 };
 
-const SELL_PRICE = { common: 1, rare: 15, epic: 80, legendary: 800 };
+// Цены продажи: обычные нельзя, редкие 10, эпик 25, легенды 50
+const SELL_PRICE = { common: 0, rare: 10, epic: 25, legendary: 50 };
 
-/* ---------- I18N ---------- */
 const I18N = {
   ru: {
     brand: 'MONK USER',
@@ -146,19 +144,19 @@ const I18N = {
 
 const HELP = {
   ru: {
-    spin: 'Здесь ты крутишь рулетку и выбиваешь юзернеймы. Сначала тратятся бесплатные прокрутки (50 в час). Когда они закончатся — 1 прокрутка стоит 1 монк. Если прокрутил дальше, не нажав «Забрать», ник не сохраняется.',
-    chances: 'Шансы: Обычный — 94.9%, Редкий — 4%, Эпический — 1%, Легендарный — 0.1%. Легендарные ники — самые редкие и ценные.',
-    inventory: 'Тут хранятся все ники, которые ты забрал. Можно фильтровать по редкости, продавать за монки и закреплять.',
-    market: 'Рынок — место, где игроки покупают и продают ники за монки.',
-    top: 'Топ — рейтинг лучших игроков.',
+    spin: 'Крути рулетку и выбивай юзернеймы. Сначала тратятся бесплатные прокрутки (50 в час). Когда они закончатся — 1 прокрутка стоит 1 монк. Если прокрутил дальше, не нажав «Забрать», ник не сохраняется.',
+    chances: 'Шансы: Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — легендарный.',
+    inventory: 'Тут хранятся все забранные ники. Редкие можно продать за 10 монков, эпические — за 25, легендарные — за 50. Обычные продать нельзя. Закреплённые ники всегда наверху.',
+    market: 'Рынок — место, где игроки покупают и продают ники за монки. Скоро появится.',
+    top: 'Топ — рейтинг лучших игроков. Появится, когда игроков станет много.',
     bonuses: 'Ежедневный бонус (+10 монков раз в 24 часа), задания за прокруты/ники/продажи и рефералка (+25 монков за друга).',
   },
   en: {
     spin: 'Spin the wheel to get usernames. Free spins are used first (50 per hour). When they run out — 1 spin costs 1 monk. If you spin again without pressing "Take", the name is lost.',
-    chances: 'Chances: Common — 94.9%, Rare — 4%, Epic — 1%, Legendary — 0.1%. Legendary names are the rarest and most valuable.',
-    inventory: 'All claimed names are stored here. Filter by rarity, sell for monks, or pin.',
-    market: 'The market is where players buy and sell names for monks.',
-    top: 'Top — rating of the best players.',
+    chances: 'Chances: Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are Legendary.',
+    inventory: 'All claimed names are stored here. Rare can be sold for 10 monks, epic — for 25, legendary — for 50. Common cannot be sold. Pinned names always stay on top.',
+    market: 'The market is where players buy and sell names for monks. Coming soon.',
+    top: 'Top — rating of the best players. Appears when there are many players.',
     bonuses: 'Daily bonus (+10 monks every 24h), tasks for spins/names/sales, and referral (+25 monks per friend).',
   },
 };
@@ -200,7 +198,7 @@ const DOCS = {
         <h3>Механика</h3>
         <p>Каждый час начисляется 50 бесплатных прокруток (лимит 50). Когда они заканчиваются — прокрутка стоит 1 монк.</p>
         <h3>Редкости</h3>
-        <p>Обычный — 94.9%, Редкий — 4%, Эпический — 1%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p>
+        <p>Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p>
         <h3>Цель</h3>
         <p>Собирайте коллекцию, продавайте ники, выполняйте задания и поднимайтесь в топе!</p>
       `,
@@ -241,7 +239,7 @@ const DOCS = {
         <h3>Mechanics</h3>
         <p>Every hour you get 50 free spins (limit 50). When they run out — a spin costs 1 monk.</p>
         <h3>Rarities</h3>
-        <p>Common — 94.9%, Rare — 4%, Epic — 1%, Legendary — 0.1%. Any 4 characters are always Legendary.</p>
+        <p>Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are always Legendary.</p>
         <h3>Goal</h3>
         <p>Collect names, sell them, complete tasks and climb the top!</p>
       `,
@@ -257,7 +255,6 @@ function pluralMonk(n) {
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'монка';
   return 'монков';
 }
-
 function fmtTime(ms) {
   if (ms < 0) ms = 0;
   const totalSec = Math.floor(ms / 1000);
@@ -270,9 +267,7 @@ function fmtTime(ms) {
 /* ---------- SOUND ---------- */
 let audioCtx = null;
 function ensureAudio(){
-  if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
-  }
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
 function playTick(){
@@ -283,7 +278,7 @@ function playTick(){
   const g = audioCtx.createGain();
   o.type = 'triangle';
   o.frequency.value = 620 + Math.random() * 180;
-  g.gain.setValueAtTime(0.022, audioCtx.currentTime);
+  g.gain.setValueAtTime(0.025, audioCtx.currentTime);
   g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
   o.connect(g).connect(audioCtx.destination);
   o.start();
@@ -293,19 +288,19 @@ function playWin(rarity){
   if (!state.soundOn) return;
   ensureAudio();
   if (!audioCtx) return;
-  const base = rarity === 'legendary' ? 980 : rarity === 'epic' ? 720 : rarity === 'rare' ? 560 : 420;
-  const notes = rarity === 'legendary' ? [0,0.08,0.16,0.24,0.32] : [0,0.08,0.16];
+  const base = rarity === 'legendary' ? 880 : rarity === 'epic' ? 660 : rarity === 'rare' ? 520 : 400;
+  const notes = rarity === 'legendary' ? [0, 0.06, 0.12, 0.18, 0.26] : [0, 0.07, 0.14];
   notes.forEach((delay, i) => {
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
-    o.type = rarity === 'legendary' ? 'triangle' : 'sine';
-    o.frequency.value = base * (1 + i * 0.22);
+    o.type = 'sine';
+    o.frequency.value = base * (1 + i * 0.18);
     g.gain.setValueAtTime(0.0001, audioCtx.currentTime + delay);
-    g.gain.exponentialRampToValueAtTime(rarity === 'legendary' ? 0.085 : 0.065, audioCtx.currentTime + delay + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + delay + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.2);
     o.connect(g).connect(audioCtx.destination);
     o.start(audioCtx.currentTime + delay);
-    o.stop(audioCtx.currentTime + delay + 0.24);
+    o.stop(audioCtx.currentTime + delay + 0.22);
   });
 }
 
@@ -330,9 +325,7 @@ function applyLang(){
 }
 
 /* ---------- UI ---------- */
-function updateCoins(){
-  $('#coins').textContent = state.coins;
-}
+function updateCoins(){ $('#coins').textContent = state.coins; }
 function updateSpinCost(){
   const costEl = $('#spinCost');
   if (!costEl) return;
@@ -358,10 +351,10 @@ function renderCard(username, rarity, pop=false){
   badge.textContent = RARITY_LABEL[state.lang][rarity];
   badge.style.color = RARITY_COLOR[rarity];
 
-  const glowColor = rarity === 'legendary' ? 'rgba(253,224,71,.45)'
-    : rarity === 'epic' ? 'rgba(192,132,252,.42)'
-    : rarity === 'rare' ? 'rgba(56,189,248,.4)'
-    : 'rgba(148,163,184,.22)';
+  const glowColor = rarity === 'legendary' ? 'rgba(253,224,71,.5)'
+    : rarity === 'epic' ? 'rgba(192,132,252,.45)'
+    : rarity === 'rare' ? 'rgba(56,189,248,.42)'
+    : 'rgba(148,163,184,.2)';
   glow.style.background = `radial-gradient(circle, ${glowColor} 0%, transparent 70%)`;
 
   if (pop) {
@@ -388,7 +381,6 @@ async function doSpin(){
     $('#hintText').innerHTML = `<span class="hint-dot"></span> ${msg}`;
     return;
   }
-
   ensureAudio();
   const btn = $('#spinBtn');
   btn.disabled = true;
@@ -410,23 +402,23 @@ async function doSpin(){
   $('#takeBtn').disabled = true;
   $('#takeBtn').classList.remove('got');
 
-  const totalDuration = 1700;
+  // Быстрая прокрутка: меньше запросов
+  const totalDuration = 1500;
   const startTime = Date.now();
   let amberTimer = null;
 
   const amberLoop = () => {
-    if (Date.now() - startTime > totalDuration - 350) return;
+    if (Date.now() - startTime > totalDuration - 300) return;
     amberFlash();
-    amberTimer = setTimeout(amberLoop, 280 + Math.random() * 240);
+    amberTimer = setTimeout(amberLoop, 260 + Math.random() * 220);
   };
-  amberTimer = setTimeout(amberLoop, 200);
+  amberTimer = setTimeout(amberLoop, 160);
 
-  // реже запросы (150мс вместо 80мс) — чтобы на Vercel не лагало
   const interval = setInterval(async () => {
     const temp = await spinApi();
     renderCard(temp.username, temp.rarity);
     playTick();
-  }, 150);
+  }, 140);
 
   setTimeout(async () => {
     clearInterval(interval);
@@ -458,11 +450,7 @@ async function doSpin(){
 function takeCurrent(){
   if (!state.current || state.took) return;
   state.took = true;
-  state.inventory.push({
-    ...state.current,
-    id: Date.now() + Math.random(),
-    pinned: false,
-  });
+  state.inventory.push({ ...state.current, id: Date.now() + Math.random(), pinned: false });
   $('#takeBtn').disabled = true;
   $('#takeBtn').classList.add('got');
   $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? 'Ник забран в инвентарь ✅' : 'Name claimed ✅'}`;
@@ -493,7 +481,6 @@ function updateInvStats(){
 function renderInventory(){
   const list = $('#invList');
   let items = state.inventory.slice();
-
   if (state.filter !== 'all') items = items.filter(i => i.rarity === state.filter);
   items.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
@@ -501,24 +488,30 @@ function renderInventory(){
     list.innerHTML = `<div class="empty">${I18N[state.lang].emptyInv}</div>`;
     return;
   }
-
   const labels = RARITY_LABEL[state.lang];
-  list.innerHTML = items.map(i => `
-    <div class="inv-item" data-id="${i.id}">
-      <div class="meta">
-        <span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span>
-        <span class="r">${labels[i.rarity]}</span>
+  list.innerHTML = items.map(i => {
+    const price = SELL_PRICE[i.rarity];
+    const sellTitle = price > 0
+      ? (state.lang === 'ru' ? `Продать за ${price} ${pluralMonk(price)}` : `Sell for ${price} ${pluralMonk(price)}`)
+      : (state.lang === 'ru' ? 'Нельзя продать' : 'Cannot sell');
+    return `
+      <div class="inv-item" data-id="${i.id}">
+        <div class="meta">
+          <span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span>
+          <span class="r">${labels[i.rarity]}</span>
+        </div>
+        <div class="actions">
+          <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin" title="${state.lang === 'ru' ? 'Закрепить' : 'Pin'}">
+            <svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
+          </button>
+          <button class="mini-btn sell" data-action="sell" ${price === 0 ? 'disabled' : ''} title="${sellTitle}">
+            <svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>
+            ${price > 0 ? `<span>${price}</span>` : ''}
+          </button>
+        </div>
       </div>
-      <div class="actions">
-        <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin" title="Закрепить">
-          <svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
-        </button>
-        <button class="mini-btn sell" data-action="sell" title="Продать за ${SELL_PRICE[i.rarity]} M">
-          <svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>
-        </button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   list.querySelectorAll('.mini-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -533,6 +526,7 @@ function renderInventory(){
         renderInventory();
       } else if (action === 'sell') {
         const price = SELL_PRICE[item.rarity];
+        if (price <= 0) return;
         state.coins += price;
         updateCoins();
         state.inventory = state.inventory.filter(x => x.id !== item.id);
@@ -565,22 +559,14 @@ function switchTab(name){
 /* ---------- TIMERS ---------- */
 function tickTimers(){
   const now = Date.now();
-
   if (state.freeSpins < 50) {
-    if (state.freeSpinTimer === 0) {
-      state.freeSpinTimer = now + 60 * 60 * 1000;
-    }
+    if (state.freeSpinTimer === 0) state.freeSpinTimer = now + 60 * 60 * 1000;
     const left = state.freeSpinTimer - now;
     $('#timer').textContent = fmtTime(left);
-    if (left <= 0) {
-      state.freeSpins = 50;
-      state.freeSpinTimer = 0;
-      updateSpinCost();
-    }
+    if (left <= 0) { state.freeSpins = 50; state.freeSpinTimer = 0; updateSpinCost(); }
   } else {
     $('#timer').textContent = '50/50';
   }
-
   if (state.dailyAvailableAt > now) {
     $('#dailyTimer').textContent = fmtTime(state.dailyAvailableAt - now);
     $('#dailyBtn').disabled = true;
@@ -605,8 +591,20 @@ document.addEventListener('DOMContentLoaded', () => {
   renderInventory();
   updateInvStats();
 
-  // старт: @name
-  $('#usernameText').textContent = '@name';
+  // Вставляем 3D-монету в бонусы (в первый bonus-card)
+  const bonusTab = $('#tab-bonuses');
+  if (bonusTab && !bonusTab.querySelector('.bonus-coin')) {
+    const coinHTML = `
+      <div class="bonus-coin" aria-hidden="true">
+        <div class="face"><span class="m">M</span></div>
+      </div>`;
+    // Вставляем в последнюю карточку (рефералка) — там просторно
+    const cards = bonusTab.querySelectorAll('.bonus-card');
+    if (cards.length) {
+      cards[cards.length - 1].insertAdjacentHTML('afterbegin', coinHTML);
+      cards[cards.length - 1].style.minHeight = '170px';
+    }
+  }
 
   $('#spinBtn').addEventListener('click', doSpin);
   $('#takeBtn').addEventListener('click', takeCurrent);
@@ -622,24 +620,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   $('#settingsBtn').addEventListener('click', () => $('#settingsModal').classList.add('open'));
   $('#closeSettings').addEventListener('click', () => $('#settingsModal').classList.remove('open'));
+  $('#themeToggle').addEventListener('change', e => document.body.classList.toggle('light', e.target.checked));
+  $('#soundToggle').addEventListener('change', e => { state.soundOn = e.target.checked; });
+  $('#langSelect').addEventListener('change', e => { state.lang = e.target.value; applyLang(); });
 
-  $('#themeToggle').addEventListener('change', e => {
-    document.body.classList.toggle('light', e.target.checked);
-  });
-
-  $('#soundToggle').addEventListener('change', e => {
-    state.soundOn = e.target.checked;
-  });
-
-  $('#langSelect').addEventListener('change', e => {
-    state.lang = e.target.value;
-    applyLang();
-  });
-
-  $$('.settings-links a').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault();
-    openDoc(a.dataset.doc);
-  }));
+  $$('.settings-links a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openDoc(a.dataset.doc); }));
   $('#closeDoc').addEventListener('click', () => $('#docModal').classList.remove('open'));
 
   $$('.help-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -659,15 +644,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('#refBtn').addEventListener('click', () => {
-    const msg = state.lang === 'ru'
-      ? 'Реферальная система скоро будет доступна!'
-      : 'Referral system coming soon!';
+    const msg = state.lang === 'ru' ? 'Реферальная система скоро будет доступна!' : 'Referral system coming soon!';
     alert(msg);
   });
 
-  $$('.modal').forEach(m => m.addEventListener('click', e => {
-    if (e.target === m) m.classList.remove('open');
-  }));
+  $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
 
   setInterval(tickTimers, 1000);
   tickTimers();
