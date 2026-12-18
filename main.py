@@ -49,6 +49,7 @@ def verify_init_data(init_data: str) -> dict:
 
 async def get_user(authorization: str = Header(...)) -> dict:
     if not authorization.startswith("tma "):
+        print("AUTH ERROR: Invalid header format:", authorization[:50])
         raise HTTPException(401, "Invalid auth")
     init_data = authorization[4:]
     try:
@@ -61,6 +62,8 @@ async def get_user(authorization: str = Header(...)) -> dict:
             "photo_url": user.get("photo_url", ""),
         }
     except Exception as e:
+        print("AUTH ERROR:", repr(e))
+        print("INIT DATA:", init_data[:200])
         raise HTTPException(401, str(e))
 
 # ---------- PLAYER ----------
@@ -70,6 +73,7 @@ def gen_public_id():
 async def ensure_player(db, user):
     row = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", user["telegram_id"])
     if not row:
+        pid = None
         for _ in range(20):
             pid = gen_public_id()
             exists = await db.fetchval("SELECT 1 FROM players WHERE public_id=$1", pid)
@@ -182,7 +186,6 @@ async def me(user: dict = Depends(get_user), db=Depends(get_db)):
         "free_spin_timer": row["free_spin_timer"],
     }
 
-# ---------- PUBLIC PROFILE (без Telegram ID и @username) ----------
 @app.get("/api/profile/{public_id}")
 async def public_profile(public_id: str, user: dict = Depends(get_user), db=Depends(get_db)):
     row = await db.fetchrow(
@@ -221,11 +224,9 @@ async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
         coins = row["coins"]
         timer = row["free_spin_timer"]
         max_free = 100 if row["vip"] else 50
-
         if free_spins < max_free and now >= timer:
             free_spins = max_free
             timer = 0
-
         if free_spins > 0:
             free_spins -= 1
             if free_spins == 0:
@@ -234,9 +235,7 @@ async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
             coins -= 1
         else:
             raise HTTPException(400, "No spins or coins")
-
         username, rarity = await generate_unique_username(db)
-
         await db.execute(
             "UPDATE players SET coins=$1, free_spins=$2, free_spin_timer=$3, current_username=$4, current_rarity=$5, took=false, total_spins=total_spins+1 WHERE telegram_id=$6",
             coins, free_spins, timer, username, rarity, user["telegram_id"]
