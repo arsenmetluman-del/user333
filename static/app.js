@@ -18,6 +18,7 @@ const state = {
     takes: { cur: 0, goal: 3, reward: 15, done: false },
     sells: { cur: 0, goal: 1, reward: 20, done: false },
   },
+  pendingExchange: null,
 };
 
 const RARITY_LABEL = {
@@ -38,7 +39,7 @@ const I18N = {
   ru: {
     brand: 'MONK USER',
     spinTitle: 'Каждый юзернейм уникален.',
-    spinSubtitle: 'Крути, забирай, продавай.',
+    spinSubtitle: 'Крути, забирай, обменивай.',
     cardHint: 'нажми «Крутить»',
     hintSpin: 'Нажми «Крутить»',
     spinBtn: 'Крутить',
@@ -68,7 +69,7 @@ const I18N = {
     tasksLabel: 'Ежедневные задания',
     taskSpin: 'Сделай 5 прокруток',
     taskTake: 'Забери 3 ника',
-    taskSell: 'Продай 1 ник',
+    taskSell: 'Обменяй 1 ник',
     refLabel: 'Приглашай друзей',
     refDesc: 'Вам +25 монков, другу +25 монков.',
     refBtn: 'Пригласить',
@@ -80,7 +81,6 @@ const I18N = {
     settingsTitle: 'Настройки',
     soundLabel: 'Звуки',
     notifLabel: 'Уведомления',
-    themeLabel: 'Светлая тема',
     langLabel: 'Язык',
     termsLink: 'Соглашение пользователя',
     privacyLink: 'Политика конфиденциальности',
@@ -88,13 +88,16 @@ const I18N = {
     helpTitle: 'Пояснение',
     pinBtn: 'Закрепить',
     unpinBtn: 'Открепить',
-    sellBtn: 'Продать',
-    cantSell: 'Нельзя',
+    exchangeBtn: 'Обменять',
+    cantExchange: 'Нельзя',
+    confirmTitle: 'Подтверждение',
+    yesBtn: 'Да',
+    noBtn: 'Нет',
   },
   en: {
     brand: 'MONK USER',
     spinTitle: 'Every username is unique.',
-    spinSubtitle: 'Spin, claim, sell.',
+    spinSubtitle: 'Spin, claim, exchange.',
     cardHint: 'press "Spin"',
     hintSpin: 'Press "Spin"',
     spinBtn: 'Spin',
@@ -124,7 +127,7 @@ const I18N = {
     tasksLabel: 'Daily tasks',
     taskSpin: 'Make 5 spins',
     taskTake: 'Take 3 names',
-    taskSell: 'Sell 1 name',
+    taskSell: 'Exchange 1 name',
     refLabel: 'Invite friends',
     refDesc: 'You get +25 monks, your friend gets +25 monks.',
     refBtn: 'Invite',
@@ -136,7 +139,6 @@ const I18N = {
     settingsTitle: 'Settings',
     soundLabel: 'Sounds',
     notifLabel: 'Notifications',
-    themeLabel: 'Light theme',
     langLabel: 'Language',
     termsLink: 'User Agreement',
     privacyLink: 'Privacy Policy',
@@ -144,8 +146,11 @@ const I18N = {
     helpTitle: 'Explanation',
     pinBtn: 'Pin',
     unpinBtn: 'Unpin',
-    sellBtn: 'Sell',
-    cantSell: 'Can’t',
+    exchangeBtn: 'Exchange',
+    cantExchange: 'Can’t',
+    confirmTitle: 'Confirmation',
+    yesBtn: 'Yes',
+    noBtn: 'No',
   },
 };
 
@@ -153,18 +158,18 @@ const HELP = {
   ru: {
     spin: 'Крути рулетку и выбивай юзернеймы. Сначала тратятся бесплатные прокрутки (50 в час). Когда они закончатся — 1 прокрутка стоит 1 монк. Если прокрутил дальше, не нажав «Забрать», ник не сохраняется.',
     chances: 'Шансы: Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — легендарный.',
-    inventory: 'Тут хранятся все забранные ники. Редкие можно продать за 10 монков, эпические — за 25, легендарные — за 50. Обычные продать нельзя. Закреплённые ники всегда наверху.',
+    inventory: 'Тут хранятся все забранные ники. Редкие можно обменять на 10 монков, эпические — на 25, легендарные — на 50. Обычные обменять нельзя. Закреплённые ники всегда наверху.',
     market: 'Рынок — место, где игроки покупают и продают ники за монки. Скоро появится.',
     top: 'Топ — рейтинг лучших игроков. Появится, когда игроков станет много.',
-    bonuses: 'Ежедневный бонус (+10 монков раз в 24 часа), задания за прокруты/ники/продажи и рефералка (+25 монков за друга).',
+    bonuses: 'Ежедневный бонус (+10 монков раз в 24 часа), задания за прокруты/ники/обмены и рефералка (+25 монков за друга).',
   },
   en: {
     spin: 'Spin the wheel to get usernames. Free spins are used first (50 per hour). When they run out — 1 spin costs 1 monk. If you spin again without pressing "Take", the name is lost.',
     chances: 'Chances: Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are Legendary.',
-    inventory: 'All claimed names are stored here. Rare can be sold for 10 monks, epic — for 25, legendary — for 50. Common cannot be sold. Pinned names always stay on top.',
+    inventory: 'All claimed names are stored here. Rare can be exchanged for 10 monks, epic — for 25, legendary — for 50. Common cannot be exchanged. Pinned names always stay on top.',
     market: 'The market is where players buy and sell names for monks. Coming soon.',
     top: 'Top — rating of the best players. Appears when there are many players.',
-    bonuses: 'Daily bonus (+10 monks every 24h), tasks for spins/names/sales, and referral (+25 monks per friend).',
+    bonuses: 'Daily bonus (+10 monks every 24h), tasks for spins/names/exchanges, and referral (+25 monks per friend).',
   },
 };
 
@@ -180,7 +185,7 @@ const DOCS = {
     },
     about: {
       title: 'О игре',
-      html: `<h3>Monk User</h3><p>Monk User — игра-рулетка, в которой вы крутите и выбиваете уникальные юзернеймы разных редкостей: от обычных до легендарных.</p><h3>Механика</h3><p>Каждый час начисляется 50 бесплатных прокруток (лимит 50). Когда они заканчиваются — прокрутка стоит 1 монк.</p><h3>Редкости</h3><p>Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p><h3>Цель</h3><p>Собирайте коллекцию, продавайте ники, выполняйте задания и поднимайтесь в топе!</p>`,
+      html: `<h3>Monk User</h3><p>Monk User — игра-рулетка, в которой вы крутите и выбиваете уникальные юзернеймы разных редкостей: от обычных до легендарных.</p><h3>Механика</h3><p>Каждый час начисляется 50 бесплатных прокруток (лимит 50). Когда они заканчиваются — прокрутка стоит 1 монк.</p><h3>Редкости</h3><p>Обычный — 95%, Редкий — 4%, Эпический — 0.9%, Легендарный — 0.1%. Любые 4 символа — всегда легендарный.</p><h3>Цель</h3><p>Собирайте коллекцию, обменивайте ники, выполняйте задания и поднимайтесь в топе!</p>`,
     },
   },
   en: {
@@ -194,12 +199,11 @@ const DOCS = {
     },
     about: {
       title: 'About the game',
-      html: `<h3>Monk User</h3><p>Monk User is a roulette game where you spin and get unique usernames of different rarities: from Common to Legendary.</p><h3>Mechanics</h3><p>Every hour you get 50 free spins (limit 50). When they run out — a spin costs 1 monk.</p><h3>Rarities</h3><p>Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are always Legendary.</p><h3>Goal</h3><p>Collect names, sell them, complete tasks and climb the top!</p>`,
+      html: `<h3>Monk User</h3><p>Monk User is a roulette game where you spin and get unique usernames of different rarities: from Common to Legendary.</p><h3>Mechanics</h3><p>Every hour you get 50 free spins (limit 50). When they run out — a spin costs 1 monk.</p><h3>Rarities</h3><p>Common — 95%, Rare — 4%, Epic — 0.9%, Legendary — 0.1%. Any 4 characters are always Legendary.</p><h3>Goal</h3><p>Collect names, exchange them, complete tasks and climb the top!</p>`,
     },
   },
 };
 
-/* ---------- HELPERS ---------- */
 function pluralMonk(n) {
   if (state.lang === 'en') return n === 1 ? 'monk' : 'monks';
   const mod10 = n % 10, mod100 = n % 100;
@@ -216,7 +220,6 @@ function fmtTime(ms) {
   return `${h}:${m}:${s}`;
 }
 
-/* ---------- SOUND ---------- */
 let audioCtx = null;
 function ensureAudio(){
   if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
@@ -256,13 +259,11 @@ function playWin(rarity){
   });
 }
 
-/* ---------- API ---------- */
 async function spinApi(){
   const r = await fetch('/api/spin');
   return r.json();
 }
 
-/* ---------- I18N APPLY ---------- */
 function applyLang(){
   const t = I18N[state.lang];
   $$('[data-i18n]').forEach(el => {
@@ -276,7 +277,6 @@ function applyLang(){
   updateSpinCost();
 }
 
-/* ---------- UI ---------- */
 function updateCoins(){ $('#coins').textContent = state.coins; }
 function updateSpinCost(){
   const costEl = $('#spinCost');
@@ -311,12 +311,6 @@ function renderCard(username, rarity, pop=false){
   }
 }
 
-function amberFlash(){
-  const card = $('#mainCard');
-  card.classList.remove('amber-flash'); void card.offsetWidth; card.classList.add('amber-flash');
-  setTimeout(() => card.classList.remove('amber-flash'), 450);
-}
-
 async function doSpin(){
   if (state.freeSpins < 1 && state.coins < 1) {
     const msg = state.lang === 'ru' ? 'Нет прокруток и монков!' : 'No spins and no monks!';
@@ -341,23 +335,24 @@ async function doSpin(){
   $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? 'Крутим...' : 'Spinning...'}`;
   $('#takeBtn').disabled = true;
   $('#takeBtn').classList.remove('got');
-  const totalDuration = 1500;
-  const startTime = Date.now();
-  let amberTimer = null;
-  const amberLoop = () => {
-    if (Date.now() - startTime > totalDuration - 300) return;
-    amberFlash();
-    amberTimer = setTimeout(amberLoop, 260 + Math.random() * 220);
-  };
-  amberTimer = setTimeout(amberLoop, 160);
+
+  // Быстрая крутка: всего 4 промежуточных запроса, без вспышек
+  const totalDuration = 1300;
+  const ticks = 4;
+  let done = 0;
+  const step = Math.floor(totalDuration / (ticks + 1));
   const interval = setInterval(async () => {
-    const temp = await spinApi();
-    renderCard(temp.username, temp.rarity);
-    playTick();
-  }, 140);
+    if (done >= ticks) return;
+    done++;
+    try {
+      const temp = await spinApi();
+      renderCard(temp.username, temp.rarity);
+      playTick();
+    } catch(e){}
+  }, step);
+
   setTimeout(async () => {
     clearInterval(interval);
-    clearTimeout(amberTimer);
     card.classList.remove('spinning');
     const res = await spinApi();
     state.current = res;
@@ -425,21 +420,21 @@ function renderInventory(){
   list.innerHTML = items.map(i => {
     const price = SELL_PRICE[i.rarity];
     const pinText = i.pinned ? t.unpinBtn : t.pinBtn;
-    const sellText = price > 0 ? `${t.sellBtn} ${price}` : t.cantSell;
+    const exText = price > 0 ? `${t.exchangeBtn} ${price}` : t.cantExchange;
     return `
       <div class="inv-item" data-id="${i.id}">
         <div class="meta">
-          <span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span>
           <span class="r">${labels[i.rarity]}</span>
+          <span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span>
         </div>
         <div class="actions">
           <button class="mini-btn pin ${i.pinned ? 'active' : ''}" data-action="pin">
             <svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
             ${pinText}
           </button>
-          <button class="mini-btn sell" data-action="sell" ${price === 0 ? 'disabled' : ''}>
+          <button class="mini-btn sell" data-action="exchange" ${price === 0 ? 'disabled' : ''}>
             <svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>
-            ${sellText}
+            ${exText}
           </button>
         </div>
       </div>
@@ -456,28 +451,44 @@ function renderInventory(){
       if (action === 'pin') {
         item.pinned = !item.pinned;
         renderInventory();
-      } else if (action === 'sell') {
+      } else if (action === 'exchange') {
         const price = SELL_PRICE[item.rarity];
         if (price <= 0) return;
-        state.coins += price;
-        updateCoins();
-        state.inventory = state.inventory.filter(x => x.id !== item.id);
-        updateInvStats();
-        renderInventory();
-        playWin(item.rarity);
-        $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `Продан @${item.username} за ${price} ${pluralMonk(price)}` : `Sold @${item.username} for ${price} ${pluralMonk(price)}`}`;
-        if (!state.tasks.sells.done) {
-          state.tasks.sells.cur = Math.min(state.tasks.sells.goal, state.tasks.sells.cur + 1);
-          $('#taskSellProg').textContent = state.tasks.sells.cur;
-          if (state.tasks.sells.cur >= state.tasks.sells.goal) {
-            state.tasks.sells.done = true;
-            state.coins += state.tasks.sells.reward;
-            updateCoins();
-          }
-        }
+        // Подтверждение
+        state.pendingExchange = item;
+        const text = state.lang === 'ru'
+          ? `Обменять @${item.username} на ${price} ${pluralMonk(price)}?`
+          : `Exchange @${item.username} for ${price} ${pluralMonk(price)}?`;
+        $('#confirmText').textContent = text;
+        $('#confirmModal').classList.add('open');
       }
     });
   });
+}
+
+function confirmExchange(){
+  const item = state.pendingExchange;
+  if (!item) return;
+  const price = SELL_PRICE[item.rarity];
+  if (price <= 0) return;
+  state.coins += price;
+  updateCoins();
+  state.inventory = state.inventory.filter(x => x.id !== item.id);
+  updateInvStats();
+  renderInventory();
+  playWin(item.rarity);
+  $('#hintText').innerHTML = `<span class="hint-dot"></span> ${state.lang === 'ru' ? `Обменян @${item.username} на ${price} ${pluralMonk(price)}` : `Exchanged @${item.username} for ${price} ${pluralMonk(price)}`}`;
+  if (!state.tasks.sells.done) {
+    state.tasks.sells.cur = Math.min(state.tasks.sells.goal, state.tasks.sells.cur + 1);
+    $('#taskSellProg').textContent = state.tasks.sells.cur;
+    if (state.tasks.sells.cur >= state.tasks.sells.goal) {
+      state.tasks.sells.done = true;
+      state.coins += state.tasks.sells.reward;
+      updateCoins();
+    }
+  }
+  state.pendingExchange = null;
+  $('#confirmModal').classList.remove('open');
 }
 
 function switchTab(name){
@@ -487,7 +498,6 @@ function switchTab(name){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* ---------- TIMERS ---------- */
 function tickTimers(){
   const now = Date.now();
   if (state.freeSpins < 50) {
@@ -514,21 +524,19 @@ function openDoc(key){
   $('#docModal').classList.add('open');
 }
 
-/* ---------- INIT ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   updateCoins();
   updateSpinCost();
   renderInventory();
   updateInvStats();
 
-  // 3D-монета в бонусах
+  // 3D-монета в бонусах (в карточку рефералки)
   const bonusTab = $('#tab-bonuses');
   if (bonusTab && !bonusTab.querySelector('.bonus-coin')) {
     const coinHTML = `<div class="bonus-coin" aria-hidden="true"><div class="face"><span class="m">M</span></div></div>`;
-    const cards = bonusTab.querySelectorAll('.bonus-card');
-    if (cards.length) {
-      cards[cards.length - 1].insertAdjacentHTML('afterbegin', coinHTML);
-      cards[cards.length - 1].style.minHeight = '170px';
+    const refCard = bonusTab.querySelector('.ref-card');
+    if (refCard) {
+      refCard.insertAdjacentHTML('afterbegin', coinHTML);
     }
   }
 
@@ -543,7 +551,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   $('#settingsBtn').addEventListener('click', () => $('#settingsModal').classList.add('open'));
   $('#closeSettings').addEventListener('click', () => $('#settingsModal').classList.remove('open'));
-  $('#themeToggle').addEventListener('change', e => document.body.classList.toggle('light', e.target.checked));
   $('#soundToggle').addEventListener('change', e => { state.soundOn = e.target.checked; });
   $('#langSelect').addEventListener('change', e => { state.lang = e.target.value; applyLang(); });
   $$('.settings-links a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openDoc(a.dataset.doc); }));
@@ -566,6 +573,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const msg = state.lang === 'ru' ? 'Реферальная система скоро будет доступна!' : 'Referral system coming soon!';
     alert(msg);
   });
+
+  // Подтверждение обмена
+  $('#closeConfirm').addEventListener('click', () => { state.pendingExchange = null; $('#confirmModal').classList.remove('open'); });
+  $('#confirmNo').addEventListener('click', () => { state.pendingExchange = null; $('#confirmModal').classList.remove('open'); });
+  $('#confirmYes').addEventListener('click', confirmExchange);
+
   $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
   setInterval(tickTimers, 1000);
   tickTimers();
