@@ -241,3 +241,6 @@ body{
 .profile-stats .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;font-size:13px}
 .profile-stats .stat span{color:var(--text-dim)}
 .profile-stats .stat b{color:var(--text);font-weight:800}
+.inv-item .owner{font-size:10px;color:var(--text-dim);margin-top:2px}
+.inv-item .owner a{color:#f4d77a;text-decoration:none}
+.inv-item .owner a:hover{text-decoration:underline}
