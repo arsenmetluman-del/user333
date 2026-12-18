@@ -14,7 +14,7 @@ const state = {
 };
 
 const RARITY_LABEL = { ru:{common:'ОБЫЧНЫЙ',rare:'РЕДКИЙ',epic:'ЭПИЧЕСКИЙ',legendary:'ЛЕГЕНДАРНЫЙ'}, en:{common:'COMMON',rare:'RARE',epic:'EPIC',legendary:'LEGENDARY'} };
-const RARITY_COLOR = { common:'#ffffff', rare:'#38bdf8', epic:'#c084fc', legendary:'#fde047' };
+const RARITY_COLOR = { common:'#f5f2ec', rare:'#7cc4ff', epic:'#b99cff', legendary:'#f4d77a' };
 const SELL_PRICE = { common:0, rare:10, epic:25, legendary:50 };
 
 const RANDOM_WORDS = ['bmw','audi','ford','jeep','tesla','toyota','honda','nissan','mazda','volvo','lexus','porsche','ferrari','subaru','mercedes','iphone','pixel','samsung','sony','asus','acer','dell','lenovo','xiaomi','huawei','oppo','vivo','oneplus','nokia','motorola','macbook','ipad','playstation','xbox','nike','adidas','puma','reebok','vans','converse','fila','kappa','underarmour','columbia','crocs','timberland','minecraft','roblox','fortnite','gta','dota','valorant','pubg','apex','zelda','mario','pokemon','sonic','skyrim','witcher','cyberpunk','drake','kanye','eminem','snoop','tupac','biggie','rihanna','beyonce','basta','face','mrbeast','pewdiepie','ninja','shroud','xqc','faker','s1mple','cola','pepsi','fanta','sprite','redbull','monster','coffee','latte','pizza','burger','sushi','storm','frost','rain','snow','wind','cloud','moon','star','comet','nova','venus','mars','jupiter','saturn','earth','wolf','lion','tiger','bear','fox','hawk','eagle','shark','panther','dragon','phoenix','raven','owl','falcon','king','lord','dark','neon','zero','hero','ghost','shadow','blaze','angel','demon','rider','hunter','master','legend','myth','god','boss','alpha','omega','prime','elite','pro','max','ultra','mega','super','zeus','ares','thor','loki','odin','hades','poseidon','apollo','athena','hermes','kratos','anubis','atom','proton','quantum','photon','laser','radar','cyber','matrix','vector','pixel','binary','code'];
@@ -60,7 +60,7 @@ function renderCard(username, rarity, pop=false){
   badge.textContent=RARITY_LABEL[state.lang][rarity];
   badge.style.color=RARITY_COLOR[rarity];
   badge.style.borderColor=RARITY_COLOR[rarity]+'55';
-  const gc=rarity==='legendary'?'rgba(253,224,71,.28)':rarity==='epic'?'rgba(192,132,252,.26)':rarity==='rare'?'rgba(56,189,248,.24)':'rgba(255,255,255,.10)';
+  const gc=rarity==='legendary'?'rgba(244,215,122,.28)':rarity==='epic'?'rgba(185,156,255,.26)':rarity==='rare'?'rgba(124,196,255,.24)':'rgba(245,242,236,.10)';
   glow.style.background=`radial-gradient(circle, ${gc} 0%, transparent 70%)`;
   if(pop){ stage.classList.remove('pop'); void stage.offsetWidth; stage.classList.add('pop'); }
 }
@@ -120,10 +120,10 @@ function renderInventory(){
     return `<div class="inv-item" data-id="${i.id}">
       <div class="meta"><span class="r">${labels[i.rarity]}</span><span class="name" style="color:${RARITY_COLOR[i.rarity]}">@${i.username}</span></div>
       <div class="actions">
-        <button class="mini-btn pin ${i.pinned?'active':''}" data-action="pin" title="${pinText}"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></button>
-        <button class="mini-btn sell" data-action="exchange" ${price===0?'disabled':''} title="${exText}"><svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>${price>0?`<span>${price}</span>`:''}</button>
-        <button class="mini-btn market" data-action="market" title="${t.marketBtn}"><svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg></button>
-        <button class="mini-btn del" data-action="delete" title="${t.deleteBtn}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button>
+        <button class="mini-btn pin ${i.pinned?'active':''}" data-action="pin" title="${pinText}"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>${pinText}</button>
+        <button class="mini-btn sell" data-action="exchange" ${price===0?'disabled':''} title="${exText}"><svg viewBox="0 0 24 24"><path d="M12 3v14M8 13l4 4 4-4M4 21h16"/></svg>${price>0?`${t.exchangeBtn} ${price}`:t.cantExchange}</button>
+        <button class="mini-btn market" data-action="market" title="${t.marketBtn}"><svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>${t.marketBtn}</button>
+        <button class="mini-btn del" data-action="delete" title="${t.deleteBtn}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>${t.deleteBtn}</button>
       </div></div>`;
   }).join('');
   list.querySelectorAll('.mini-btn').forEach(btn=>{
