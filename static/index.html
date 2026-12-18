@@ -219,6 +219,26 @@
   </div>
 </div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- ПУБЛИЧНЫЙ ПРОФИЛЬ -->
+  <div class="modal" id="pubProfileModal">
+    <div class="modal-content">
+      <div class="modal-head"><h2>Профиль игрока</h2><button class="close-btn" onclick="document.getElementById('pubProfileModal').classList.remove('open')">✕</button></div>
+      <div class="profile-head">
+        <div>
+          <div class="profile-name" id="pubProfileId">#00000</div>
+          <div class="profile-vip" id="pubProfileVip" style="display:none">👑 VIP</div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div class="stat"><span>Прокруток</span><b id="pubStatSpins">0</b></div>
+        <div class="stat"><span>Лучший дроп</span><b id="pubStatBest">—</b></div>
+        <div class="stat"><span>Обычные</span><b id="pubStatCommon">0</b></div>
+        <div class="stat"><span>Редкие</span><b id="pubStatRare">0</b></div>
+        <div class="stat"><span>Эпики</span><b id="pubStatEpic">0</b></div>
+        <div class="stat"><span>Легенды</span><b id="pubStatLegend">0</b></div>
+      </div>
+    </div>
+  </div>
 <script src="/static/app.js"></script>
 </body>
 </html>
