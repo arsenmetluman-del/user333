@@ -128,25 +128,25 @@ body{
 
 .inv-list{display:flex;flex-direction:column;gap:12px}
 .inv-item{
-  position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;
   background:linear-gradient(160deg,rgba(34,44,66,.92),rgba(16,22,36,.95));
-  border:1px solid rgba(90,120,180,.32);border-radius:18px;padding:14px 16px;
+  border:1px solid rgba(90,120,180,.32);border-radius:18px;padding:14px 14px;
   box-shadow:0 14px 32px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
-  transition:.25s;transform-style:preserve-3d;overflow:hidden;
+  transition:.25s;overflow:hidden;
 }
 .inv-item::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(220px 80px at 20% 0%,rgba(255,255,255,.1),transparent 70%)}
-.inv-item:hover{border-color:#4b6ab0;transform:translateY(-2px) rotateX(2deg);box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.inv-item:hover{border-color:#4b6ab0;box-shadow:0 18px 40px rgba(0,0,0,.6)}
 .inv-item .meta{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
-.inv-item .name{font-weight:900;font-size:18px;word-break:break-all;line-height:1.2}
+.inv-item .name{font-weight:900;font-size:16px;word-break:break-all;line-height:1.2}
 .inv-item .r{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1.2px}
-.inv-item .actions{display:flex;gap:6px;flex-shrink:0}
+.inv-item .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;width:112px}
 .mini-btn{
-  min-width:42px;height:40px;padding:0 10px;border-radius:11px;
+  height:36px;padding:0 6px;border-radius:10px;
   border:1px solid var(--line);background:var(--panel-2);color:var(--text-dim);
-  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;
-  font-size:11px;font-weight:700;font-family:inherit;transition:.25s;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;
+  font-size:10px;font-weight:700;font-family:inherit;transition:.25s;white-space:nowrap;
 }
-.mini-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mini-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .mini-btn:hover{color:var(--white);border-color:#4f6296;background:#222b40}
 .mini-btn.sell:hover{color:var(--mint);border-color:#3a6b5e;background:rgba(94,234,212,.1)}
 .mini-btn.sell:disabled{opacity:.35;cursor:not-allowed}
