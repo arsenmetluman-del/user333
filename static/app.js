@@ -79,7 +79,7 @@ function renderCard(username, rarity, pop=false){
   if(pop){ stage.classList.remove('pop'); void stage.offsetWidth; stage.classList.add('pop'); }
 }
 
-/* ---------- КРУТКА (плавно, звук, перебор) ---------- */
+/* ---------- КРУТКА ---------- */
 async function doSpin(){
   const btn=$('#spinBtn'); btn.disabled=true; ensureAudio();
   const stage=document.querySelector('.spin-stage'); stage.classList.add('spinning');
@@ -232,7 +232,42 @@ async function loadTop(){
   }catch(e){ list.innerHTML=`<div class="empty">${e.message}</div>`; }
 }
 
-/* ---------- ПРОФИЛЬ ИГРОКА ---------- */
+/* ---------- ПРОФИЛЬ (СВЕРХУ) ---------- */
+async function openMyProfile(){
+  await loadMe(true);
+  const me = state.me;
+  if(!me) return showAlert('Профиль не загружен');
+  const avatar = me.photo_url || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%2326231e%22/%3E%3Cpath d=%22M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z%22 fill=%22%239c958a%22/%3E%3C/svg%3E';
+  const bestUsername = me.best_username ? '@' + me.best_username : '—';
+  const bestDrop = me.best_drop ? RARITY_LABEL[state.lang][me.best_drop] : '—';
+  $('#profileModal').innerHTML = `
+    <div class="modal-content profile-modal-content">
+      <div class="modal-head"><h2>Профиль</h2><button class="close-btn" onclick="document.getElementById('profileModal').classList.remove('open')">✕</button></div>
+      <div class="profile-head">
+        <img src="${avatar}" alt="">
+        <div>
+          <div class="profile-name">${me.first_name || '—'} ${me.vip ? '👑' : ''}</div>
+          <div class="profile-sub">ID: #${me.public_id} · Telegram: ${me.telegram_id}</div>
+        </div>
+      </div>
+      ${me.vip ? '<p class="profile-vip">👑 VIP активен</p>' : ''}
+      <div class="profile-stats">
+        <div class="stat"><span>Монет</span><b>${me.coins}</b></div>
+        <div class="stat"><span>Круток</span><b>${me.total_spins}</b></div>
+        <div class="stat"><span>Лучший дроп</span><b>${bestDrop}</b></div>
+        <div class="stat"><span>Лучший ник</span><b>${bestUsername}</b></div>
+        <div class="stat"><span>Обычных</span><b>${me.inventory_counts.common}</b></div>
+        <div class="stat"><span>Редких</span><b>${me.inventory_counts.rare}</b></div>
+        <div class="stat"><span>Эпиков</span><b>${me.inventory_counts.epic}</b></div>
+        <div class="stat"><span>Легендарных</span><b>${me.inventory_counts.legendary}</b></div>
+      </div>
+      ${me.is_admin ? '<button class="btn btn-primary small" style="width:100%;margin-top:10px;" onclick="document.getElementById(\\'profileModal\\').classList.remove(\\'open\\');openAdmin()">Админ-панель</button>' : ''}
+      <p class="vip-note" style="margin-top:10px;">Все никнеймы виртуальные и существуют только внутри игры MonkUser.</p>
+    </div>`;
+  $('#profileModal').classList.add('open');
+}
+window.openMyProfile = openMyProfile;
+
 async function openPublicProfile(publicId){
   try{
     const p=await api('/api/profile/'+publicId);
@@ -336,11 +371,7 @@ async function loadMe(silent=false){
     state.isAdmin=me.is_admin; state.vip=me.vip;
 
     const avatar=me.photo_url||'';
-    const fallback='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%2326231e%22/%3E%3Cpath d=%22M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z%22 fill=%22%239c958a%22/%3E%3C/svg%3E';
-    $('#profileAvatar').src=avatar||fallback;
-    $('#profileName').textContent=me.first_name||me.username||'—';
-    $('#profileId').textContent='#'+me.public_id;
-    $('#profileTgId').textContent=me.telegram_id;
+    $('#userAvatar').src = avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%2326231e%22/%3E%3Cpath d=%22M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z%22 fill=%22%239c958a%22/%3E%3C/svg%3E';
     $('#profileVip').style.display=me.vip?'block':'none';
     $('#statCoins').textContent=me.coins;
     $('#statSpins').textContent=me.total_spins;
@@ -363,6 +394,9 @@ async function loadMe(silent=false){
 }
 
 /* ---------- АДМИНКА ---------- */
+function openAdmin(){ renderAdminMenu(); $('#adminModal').classList.add('open'); }
+window.openAdmin = openAdmin;
+
 function renderAdminMenu(){
   const menu=$('#adminMenu');
   const items=[
@@ -413,7 +447,7 @@ function renderAdminMenu(){
         <div>👥 Игроков: <b>${t.players}</b></div><div>🎁 Ников: <b>${t.items}</b></div>
         <div>💰 Монет: <b>${t.coins}</b></div><div>🎯 Круток: <b>${t.spins}</b></div>
         <div>🚫 Бан: <b>${t.banned}</b></div><div>⭐ VIP: <b>${t.vip}</b></div>
-      </div><pre style="font-size:10px;color:var(--text-dim);white-space:pre-wrap;margin-top:8px;">${JSON.stringify(d.top_spins,null,1).slice(0,500)}</pre>`;
+      </div>`;
       box.style.display='block';
     }catch(e){ box.innerHTML=`<div style="color:#ff8a8a">${e.message}</div>`; box.style.display='block'; }
   };
@@ -428,7 +462,6 @@ function switchTab(name){
   if(name==='market') loadMarket();
   if(name==='top') loadTop();
   if(name==='bonuses'){ loadMe(true); loadExclusive(); }
-  if(name==='profile') loadMe(true);
 }
 
 /* ---------- ТАЙМЕРЫ ---------- */
@@ -439,37 +472,32 @@ function tickTimers(){
   if(state.dailyAvailableAt>now){ $('#dailyTimer').textContent=fmtTime(state.dailyAvailableAt-now); $('#dailyBtn').disabled=true; } else { $('#dailyTimer').textContent='00:00:00'; $('#dailyBtn').disabled=false; }
 }
 
-/* ---------- СТАРТ ---------- */
+/* ---------- СТАРТ (БЕЗ ЗАГРУЗЧИКА) ---------- */
 document.addEventListener('DOMContentLoaded', async ()=>{
   if(window.Telegram?.WebApp){ window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
 
-  // прогресс загрузки
-  let p=0; const fill=$('#loaderFill');
-  const progress=setInterval(()=>{ p=Math.min(p+12,90); fill.style.width=p+'%'; },120);
-
-  // ждём данные (с защитой от ошибки)
-  let ok=false;
-  try {
-    ok = await loadMe(true);
-    await loadInventory();
-    await loadNotifications();
-  } catch(e) { console.error('init error:', e); }
-
-  p=100; fill.style.width='100%';
-  await new Promise(r=>setTimeout(r,250));
-  clearInterval(progress);
-  $('#loader').classList.add('hide');
-  setTimeout(()=>$('#loader').style.display='none', 500);
   $('#app').style.display='flex';
   $('#app').style.flexDirection='column';
 
-  // события
+  // подтягиваем данные сразу (без экрана загрузки)
+  loadMe(true).then(()=>{
+    if(state.me){
+      const avatar = state.me.photo_url || '';
+      $('#userAvatar').src = avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%2326231e%22/%3E%3Cpath d=%22M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z%22 fill=%22%239c958a%22/%3E%3C/svg%3E';
+    }
+  });
+  loadInventory();
+  loadNotifications();
+
   $('#spinBtn').addEventListener('click', doSpin);
   $('#takeBtn').addEventListener('click', takeCurrent);
+  $('#profileBtn').addEventListener('click', openMyProfile);
+
   $$('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
   $$('.chip[data-filter]').forEach(c=>c.addEventListener('click',()=>{ $$('.chip[data-filter]').forEach(x=>x.classList.remove('active')); c.classList.add('active'); state.filter=c.dataset.filter; renderInventory(); }));
   $$('.chip[data-msort]').forEach(c=>c.addEventListener('click',()=>{ $$('.chip[data-msort]').forEach(x=>x.classList.remove('active')); c.classList.add('active'); state.marketSort=c.dataset.msort; loadMarket(); }));
   $$('.chip[data-top]').forEach(c=>c.addEventListener('click',()=>{ $$('.chip[data-top]').forEach(x=>x.classList.remove('active')); c.classList.add('active'); state.topMode=c.dataset.top; loadTop(); }));
+
   $('#settingsBtn').addEventListener('click',()=>$('#settingsModal').classList.add('open'));
   $('#closeSettings').addEventListener('click',()=>$('#settingsModal').classList.remove('open'));
   $('#soundToggle').addEventListener('change',e=>{ state.soundOn=e.target.checked; });
@@ -482,7 +510,6 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   $('#vipBuyBtn').addEventListener('click',async ()=>{ try{ await api('/api/vip/buy',{method:'POST'}); showAlert('VIP активирован на 14 дней!'); await loadMe(true); }catch(e){ showAlert(e.message); } });
   $('#vipDetailsBtn').addEventListener('click',toggleVipFeatures);
   $('#refBtn').addEventListener('click',()=>showAlert('Скоро!'));
-  $('#adminOpenBtn').addEventListener('click',()=>{ renderAdminMenu(); $('#adminModal').classList.add('open'); });
   $('#closeAdmin').addEventListener('click',()=>$('#adminModal').classList.remove('open'));
   $('#closeInput').addEventListener('click',closeInput);
   $('#inputCancel').addEventListener('click',closeInput);
