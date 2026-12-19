@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl
 
 import asyncpg
 import httpx
-from fastapi import FastAPI, HTTPException, Depends, Query, Header, Request
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 ADMIN_ID = 5775905262
-BOT_USERNAME = "MonkUserbot"
+BOT_USERNAME = "MONKUSERBOT"
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://user333.vercel.app")
 
 app = FastAPI()
@@ -36,7 +36,6 @@ async def get_db():
 
 # ---------- INIT DATA ----------
 def verify_init_data(init_data: str) -> dict:
-    print("INIT_LEN:", len(init_data), "TAIL:", init_data[-25:])
     pairs = dict(parse_qsl(init_data, strict_parsing=True))
     received_hash = pairs.pop("hash", None)
     if not received_hash:
@@ -45,7 +44,6 @@ def verify_init_data(init_data: str) -> dict:
     check_string = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
     secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
     expected = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
-    print("EXPECTED:", expected[:10], "RECEIVED:", received_hash[:10], "TOKEN_LEN:", len(BOT_TOKEN or ""))
     if not hmac.compare_digest(expected, received_hash):
         raise ValueError("bad signature")
     auth_date = int(pairs.get("auth_date", 0))
@@ -56,16 +54,12 @@ def verify_init_data(init_data: str) -> dict:
 class AuthBody(BaseModel):
     initData: str = ""
 
-async def get_user(
-    body: AuthBody = None,
-    initData: str = Query(default=""),
-    x_init_data: str = Header(default="", alias="X-Init-Data")
-) -> dict:
-    data = x_init_data or initData or (body.initData if body else "")
-    if not data:
+async def get_user(body: AuthBody) -> dict:
+    init_data = body.initData
+    if not init_data:
         raise HTTPException(401, "Invalid auth")
     try:
-        fields = verify_init_data(data)
+        fields = verify_init_data(init_data)
         user = json.loads(fields["user"])
         return {
             "telegram_id": user["id"],
@@ -166,11 +160,15 @@ async def generate_unique_username(db):
     return gen_common(), "common"
 
 # ---------- ME ----------
-@app.get("/api/me")
-async def me(user: dict = Depends(get_user), db=Depends(get_db)):
+@app.post("/api/me")
+async def me(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     row = await ensure_player(db, user)
     is_admin = bool(await db.fetchval("SELECT 1 FROM admins WHERE telegram_id=$1", user["telegram_id"]))
-    inv = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity", row["id"])
+    inv = await db.fetch(
+        "SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity",
+        row["id"]
+    )
     counts = {r["rarity"]: r["cnt"] for r in inv}
     return {
         "public_id": row["public_id"],
@@ -195,12 +193,19 @@ async def me(user: dict = Depends(get_user), db=Depends(get_db)):
         "free_spin_timer": row["free_spin_timer"],
     }
 
-@app.get("/api/profile/{public_id}")
-async def public_profile(public_id: str, user: dict = Depends(get_user), db=Depends(get_db)):
-    row = await db.fetchrow("SELECT id, public_id, vip, banned, total_spins, best_drop FROM players WHERE public_id=$1", public_id)
+@app.post("/api/profile/{public_id}")
+async def public_profile(public_id: str, body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
+    row = await db.fetchrow(
+        "SELECT id, public_id, vip, banned, total_spins, best_drop FROM players WHERE public_id=$1",
+        public_id
+    )
     if not row:
         raise HTTPException(404, "Player not found")
-    inv = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity", row["id"])
+    inv = await db.fetch(
+        "SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity",
+        row["id"]
+    )
     counts = {r["rarity"]: r["cnt"] for r in inv}
     return {
         "public_id": row["public_id"],
@@ -217,7 +222,8 @@ async def public_profile(public_id: str, user: dict = Depends(get_user), db=Depe
 
 # ---------- SPIN ----------
 @app.post("/api/spin")
-async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
+async def spin(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         await ensure_player(db, user)
         await check_not_banned(db, user["telegram_id"])
@@ -253,7 +259,8 @@ async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
         return {"username": username, "rarity": rarity}
 
 @app.post("/api/take")
-async def take(user: dict = Depends(get_user), db=Depends(get_db)):
+async def take(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         await check_not_banned(db, user["telegram_id"])
         row = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1 FOR UPDATE", user["telegram_id"])
@@ -267,7 +274,8 @@ async def take(user: dict = Depends(get_user), db=Depends(get_db)):
         return {"ok": True}
 
 @app.post("/api/daily")
-async def daily(user: dict = Depends(get_user), db=Depends(get_db)):
+async def daily(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         await ensure_player(db, user)
         await check_not_banned(db, user["telegram_id"])
@@ -279,8 +287,9 @@ async def daily(user: dict = Depends(get_user), db=Depends(get_db)):
         return {"ok": True}
 
 # ---------- INVENTORY ----------
-@app.get("/api/inventory")
-async def inventory(user: dict = Depends(get_user), db=Depends(get_db)):
+@app.post("/api/inventory")
+async def inventory(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     await ensure_player(db, user)
     rows = await db.fetch(
         "SELECT i.id, i.username, i.rarity, i.pinned, i.owner_public_id FROM inventory i JOIN players p ON p.id=i.player_id WHERE p.telegram_id=$1 ORDER BY i.pinned DESC, i.id DESC",
@@ -288,11 +297,12 @@ async def inventory(user: dict = Depends(get_user), db=Depends(get_db)):
     )
     return [dict(r) for r in rows]
 
-class ItemBody(BaseModel):
+class ItemBody(AuthBody):
     item_id: int = Field(gt=0)
 
 @app.post("/api/pin")
-async def pin(body: ItemBody, user: dict = Depends(get_user), db=Depends(get_db)):
+async def pin(body: ItemBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         row = await db.fetchrow(
             "SELECT i.id FROM inventory i JOIN players p ON p.id=i.player_id WHERE i.id=$1 AND p.telegram_id=$2 FOR UPDATE",
@@ -304,7 +314,8 @@ async def pin(body: ItemBody, user: dict = Depends(get_user), db=Depends(get_db)
         return {"ok": True}
 
 @app.post("/api/exchange")
-async def exchange(body: ItemBody, user: dict = Depends(get_user), db=Depends(get_db)):
+async def exchange(body: ItemBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         await check_not_banned(db, user["telegram_id"])
         row = await db.fetchrow(
@@ -321,7 +332,8 @@ async def exchange(body: ItemBody, user: dict = Depends(get_user), db=Depends(ge
         return {"ok": True, "price": price}
 
 @app.post("/api/delete")
-async def delete_item(body: ItemBody, user: dict = Depends(get_user), db=Depends(get_db)):
+async def delete_item(body: ItemBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         row = await db.fetchrow(
             "SELECT i.id FROM inventory i JOIN players p ON p.id=i.player_id WHERE i.id=$1 AND p.telegram_id=$2 FOR UPDATE",
@@ -333,12 +345,12 @@ async def delete_item(body: ItemBody, user: dict = Depends(get_user), db=Depends
         return {"ok": True}
 
 # ---------- MARKET ----------
-class MarketListBody(BaseModel):
-    item_id: int = Field(gt=0)
+class MarketListBody(ItemBody):
     price: int = Field(gt=0, le=100000)
 
 @app.post("/api/market/list")
-async def market_list(body: MarketListBody, user: dict = Depends(get_user), db=Depends(get_db)):
+async def market_list(body: MarketListBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         row = await db.fetchrow(
             "SELECT i.id, i.username, i.rarity FROM inventory i JOIN players p ON p.id=i.player_id WHERE i.id=$1 AND p.telegram_id=$2 FOR UPDATE",
@@ -353,8 +365,9 @@ async def market_list(body: MarketListBody, user: dict = Depends(get_user), db=D
         )
         return {"ok": True}
 
-@app.get("/api/market")
-async def market(sort: str = "new", rarity: str = "", user: dict = Depends(get_user), db=Depends(get_db)):
+@app.post("/api/market")
+async def market(body: AuthBody, sort: str = "new", rarity: str = "", db=Depends(get_db)):
+    user = await get_user(body)
     order = {
         "cheap": "price ASC",
         "expensive": "price DESC",
@@ -370,11 +383,12 @@ async def market(sort: str = "new", rarity: str = "", user: dict = Depends(get_u
     rows = await db.fetch(query, *params)
     return [dict(r) for r in rows]
 
-class MarketBuyBody(BaseModel):
+class MarketBuyBody(AuthBody):
     lot_id: int
 
 @app.post("/api/market/buy")
-async def market_buy(body: MarketBuyBody, user: dict = Depends(get_user), db=Depends(get_db)):
+async def market_buy(body: MarketBuyBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         await ensure_player(db, user)
         lot = await db.fetchrow("SELECT * FROM market_lots WHERE id=$1 AND sold=false FOR UPDATE", body.lot_id)
@@ -394,8 +408,9 @@ async def market_buy(body: MarketBuyBody, user: dict = Depends(get_user), db=Dep
         return {"ok": True}
 
 # ---------- EXCLUSIVE SHOP ----------
-@app.get("/api/shop/exclusive")
-async def shop_exclusive(user: dict = Depends(get_user), db=Depends(get_db)):
+@app.post("/api/shop/exclusive")
+async def shop_exclusive(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     result = []
     for name, price in SHOP_EXCLUSIVE.items():
         taken = await db.fetchval(
@@ -405,11 +420,12 @@ async def shop_exclusive(user: dict = Depends(get_user), db=Depends(get_db)):
         result.append({"username": name, "price": price, "available": not bool(taken)})
     return result
 
-class ShopBody(BaseModel):
+class ShopBody(AuthBody):
     username: str
 
 @app.post("/api/shop/exclusive/buy")
-async def shop_exclusive_buy(body: ShopBody, user: dict = Depends(get_user), db=Depends(get_db)):
+async def shop_exclusive_buy(body: ShopBody, db=Depends(get_db)):
+    user = await get_user(body)
     if body.username not in SHOP_EXCLUSIVE:
         raise HTTPException(404, "Unknown username")
     async with db.transaction():
@@ -429,7 +445,8 @@ async def shop_exclusive_buy(body: ShopBody, user: dict = Depends(get_user), db=
 
 # ---------- VIP ----------
 @app.post("/api/vip/buy")
-async def vip_buy(user: dict = Depends(get_user), db=Depends(get_db)):
+async def vip_buy(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     async with db.transaction():
         await ensure_player(db, user)
         expires = int(time.time()) + 14 * 86400
@@ -439,8 +456,9 @@ async def vip_buy(user: dict = Depends(get_user), db=Depends(get_db)):
         )
         return {"ok": True, "expires": expires}
 
-@app.get("/api/vip/status")
-async def vip_status(user: dict = Depends(get_user), db=Depends(get_db)):
+@app.post("/api/vip/status")
+async def vip_status(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     row = await db.fetchrow("SELECT vip, vip_expires FROM players WHERE telegram_id=$1", user["telegram_id"])
     if not row:
         return {"vip": False}
@@ -450,26 +468,28 @@ async def vip_status(user: dict = Depends(get_user), db=Depends(get_db)):
     return {"vip": bool(row["vip"] and not expired), "expires": row["vip_expires"]}
 
 # ---------- ADMIN ----------
-async def require_admin(user: dict = Depends(get_user), db=Depends(get_db)):
+async def require_admin(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
     ok = await db.fetchval("SELECT 1 FROM admins WHERE telegram_id=$1", user["telegram_id"])
     if not ok:
         raise HTTPException(403, "Forbidden")
     return user
 
-class AdminUserBody(BaseModel):
+class AdminUserBody(AuthBody):
     telegram_id: int
 
-class AdminCoinsBody(BaseModel):
+class AdminCoinsBody(AuthBody):
     telegram_id: int
     amount: int
 
-class AdminItemBody(BaseModel):
+class AdminItemBody(AuthBody):
     telegram_id: int
     username: str
     rarity: str = "legendary"
 
-@app.get("/api/admin/global-stats")
-async def admin_global_stats(admin: dict = Depends(require_admin), db=Depends(get_db)):
+@app.post("/api/admin/global-stats")
+async def admin_global_stats(body: AuthBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     total_players = await db.fetchval("SELECT COUNT(*) FROM players")
     total_items = await db.fetchval("SELECT COUNT(*) FROM inventory")
     total_coins = await db.fetchval("SELECT COALESCE(SUM(coins),0) FROM players")
@@ -478,9 +498,15 @@ async def admin_global_stats(admin: dict = Depends(require_admin), db=Depends(ge
     vip_count = await db.fetchval("SELECT COUNT(*) FROM players WHERE vip=true")
     rarity_rows = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory GROUP BY rarity")
     rarity_stats = {r["rarity"]: r["cnt"] for r in rarity_rows}
-    top_spins = await db.fetch("SELECT public_id, username, first_name, total_spins, coins, vip, banned FROM players ORDER BY total_spins DESC LIMIT 10")
-    top_coins = await db.fetch("SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY coins DESC LIMIT 10")
-    recent = await db.fetch("SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY id DESC LIMIT 10")
+    top_spins = await db.fetch(
+        "SELECT public_id, username, first_name, total_spins, coins, vip, banned FROM players ORDER BY total_spins DESC LIMIT 10"
+    )
+    top_coins = await db.fetch(
+        "SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY coins DESC LIMIT 10"
+    )
+    recent = await db.fetch(
+        "SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY id DESC LIMIT 10"
+    )
     return {
         "totals": {"players": total_players, "items": total_items, "coins": total_coins, "spins": total_spins, "banned": banned_count, "vip": vip_count},
         "rarity": rarity_stats,
@@ -489,8 +515,9 @@ async def admin_global_stats(admin: dict = Depends(require_admin), db=Depends(ge
         "recent": [dict(r) for r in recent],
     }
 
-@app.get("/api/admin/players")
-async def admin_players(admin: dict = Depends(require_admin), db=Depends(get_db), limit: int = 50, search: str = ""):
+@app.post("/api/admin/players")
+async def admin_players(body: AuthBody, limit: int = 50, search: str = "", db=Depends(get_db)):
+    admin = await require_admin(body, db)
     if search:
         rows = await db.fetch(
             "SELECT telegram_id, public_id, username, first_name, coins, free_spins, vip, banned, total_spins FROM players WHERE username ILIKE $1 OR first_name ILIKE $1 OR public_id=$2 LIMIT $3",
@@ -504,17 +531,20 @@ async def admin_players(admin: dict = Depends(require_admin), db=Depends(get_db)
     return [dict(r) for r in rows]
 
 @app.post("/api/admin/ban")
-async def admin_ban(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_ban(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET banned=true WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/unban")
-async def admin_unban(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_unban(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET banned=false WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/give-coins")
-async def admin_give_coins(body: AdminCoinsBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_give_coins(body: AdminCoinsBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute(
         "INSERT INTO players (telegram_id, coins, free_spins) VALUES ($1, $2, 50) ON CONFLICT (telegram_id) DO UPDATE SET coins = players.coins + $2",
         body.telegram_id, body.amount
@@ -522,32 +552,38 @@ async def admin_give_coins(body: AdminCoinsBody, admin: dict = Depends(require_a
     return {"ok": True}
 
 @app.post("/api/admin/take-coins")
-async def admin_take_coins(body: AdminCoinsBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_take_coins(body: AdminCoinsBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET coins = GREATEST(coins - $1, 0) WHERE telegram_id=$2", body.amount, body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/set-coins")
-async def admin_set_coins(body: AdminCoinsBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_set_coins(body: AdminCoinsBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET coins=$1 WHERE telegram_id=$2", body.amount, body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/give-vip")
-async def admin_give_vip(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_give_vip(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET vip=true WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/remove-vip")
-async def admin_remove_vip(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_remove_vip(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET vip=false WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/reset-spins")
-async def admin_reset_spins(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_reset_spins(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET free_spins=50, free_spin_timer=0 WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/give-item")
-async def admin_give_item(body: AdminItemBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_give_item(body: AdminItemBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     player = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", body.telegram_id)
     if not player:
         raise HTTPException(404, "Player not found")
@@ -558,7 +594,8 @@ async def admin_give_item(body: AdminItemBody, admin: dict = Depends(require_adm
     return {"ok": True}
 
 @app.post("/api/admin/delete-item")
-async def admin_delete_item(body: AdminItemBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_delete_item(body: AdminItemBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     player = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", body.telegram_id)
     if not player:
         raise HTTPException(404, "Player not found")
@@ -566,22 +603,26 @@ async def admin_delete_item(body: AdminItemBody, admin: dict = Depends(require_a
     return {"ok": True}
 
 @app.post("/api/admin/clear-market")
-async def admin_clear_market(admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_clear_market(body: AuthBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("DELETE FROM market_lots WHERE sold=false")
     return {"ok": True}
 
 @app.post("/api/admin/add-admin")
-async def admin_add_admin(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_add_admin(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("INSERT INTO admins (telegram_id) VALUES ($1) ON CONFLICT DO NOTHING", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/remove-admin")
-async def admin_remove_admin(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_remove_admin(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("DELETE FROM admins WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/reset-daily")
-async def admin_reset_daily(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
+async def admin_reset_daily(body: AdminUserBody, db=Depends(get_db)):
+    admin = await require_admin(body, db)
     await db.execute("UPDATE players SET daily_available_at=0 WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
@@ -610,7 +651,11 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
             "👋 Привет! Это бот игры <b>MonkUser</b>.\n\n"
             "Крути ники, собирай коллекцию, продавай на рынке.\n"
             "Нажми кнопку ниже, чтобы открыть игру 👇",
-            reply_markup={"inline_keyboard": [[{"text": "🎮 Открыть MonkUser", "web_app": {"url": WEBAPP_URL}}]]}
+            reply_markup={
+                "inline_keyboard": [[
+                    {"text": "🎮 Открыть MonkUser", "web_app": {"url": WEBAPP_URL}}
+                ]]
+            }
         )
         return {"ok": True}
 
@@ -625,12 +670,10 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
     if text.startswith("/reply ") and chat_id == ADMIN_ID:
         parts = text.split(" ", 2)
         if len(parts) == 3:
-            try:
-                target_id = int(parts[1])
-                await send_message(target_id, f"💬 <b>Поддержка MonkUser:</b>\n{parts[2]}")
-                await send_message(chat_id, "✅ Ответ отправлен.")
-            except Exception:
-                await send_message(chat_id, "❌ Неверный формат. /reply <id> <текст>")
+            target_id = int(parts[1])
+            reply_text = parts[2]
+            await send_message(target_id, f"💬 <b>Поддержка MonkUser:</b>\n{reply_text}")
+            await send_message(chat_id, "✅ Ответ отправлен.")
         return {"ok": True}
 
     BAD_WORDS = ["бля", "хуй", "пизд", "еба", "сука", "нахуй"]
@@ -640,13 +683,10 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
 
     if not text.startswith("/"):
         username = msg["from"].get("username", "")
-        try:
-            await db.execute(
-                "INSERT INTO support_messages (telegram_id, username, message) VALUES ($1,$2,$3)",
-                chat_id, username, text
-            )
-        except Exception as e:
-            print("SUPPORT DB ERROR:", repr(e))
+        await db.execute(
+            "INSERT INTO support_messages (telegram_id, username, message) VALUES ($1,$2,$3)",
+            chat_id, username, text
+        )
         await send_message(chat_id, "✅ Сообщение отправлено в поддержку. Мы ответим вам в ближайшее время.")
         await send_message(
             ADMIN_ID,
