@@ -22,32 +22,31 @@ body{
 }
 .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;padding-bottom:110px}
 
-/* ---------- LOADER ---------- */
+/* ---------- LOADER (белая M, серая полоса) ---------- */
 #loader{
   position:fixed;inset:0;z-index:9999;
-  background:radial-gradient(circle at 50% 45%, #1c1712 0%, #0a0908 70%);
+  background:#0a0908;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   transition:opacity .5s ease;
 }
 #loader.hide{opacity:0;pointer-events:none}
 .loader-center{display:flex;flex-direction:column;align-items:center;gap:14px}
 .loader-m{
-  font-size:84px;font-weight:900;color:#fff;letter-spacing:-4px;
-  text-shadow:0 0 40px rgba(244,215,122,.55), 0 0 90px rgba(244,215,122,.3);
+  font-size:90px;font-weight:900;color:#ffffff;letter-spacing:-4px;
   animation:loaderPulse 1.8s ease-in-out infinite;
 }
 @keyframes loaderPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}
 .loader-brand{
-  font-size:13px;font-weight:800;letter-spacing:6px;color:var(--gold);
-  opacity:.9;
+  font-size:13px;font-weight:800;letter-spacing:6px;color:#ffffff;
+  opacity:.7;
 }
 .loader-bar{
   position:absolute;bottom:60px;left:24px;right:24px;height:3px;
-  background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;
+  background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;
 }
 .loader-bar-fill{
   height:100%;width:0%;border-radius:99px;
-  background:linear-gradient(90deg,#8a6a2c,var(--gold),#fff4d6,var(--gold));
+  background:#c9c4ba;
   transition:width .3s ease;
 }
 
@@ -142,7 +141,6 @@ body{
 .inv-item .owner a{color:var(--gold);text-decoration:none}
 .inv-item .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 .mini-btn{height:34px;border-radius:9px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;font-family:inherit;white-space:nowrap;overflow:hidden;padding:0 6px}
-.mini-btn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.9;flex-shrink:0}
 .mini-btn:hover{color:#f7f4ee;border-color:#5a5246}
 .mini-btn:active{transform:scale(.95)}
 .mini-btn.sell:disabled{opacity:.3}
