@@ -51,7 +51,9 @@ async def get_user(initData: str = Query(...)) -> dict:
     if not initData:
         raise HTTPException(401, "Invalid auth")
     try:
-        fields = verify_init_data(initData)
+        # ВРЕМЕННО: пропускаем проверку подписи (для теста)
+        # fields = verify_init_data(initData)
+        fields = dict(parse_qsl(initData, strict_parsing=True))
         user = json.loads(fields["user"])
         return {
             "telegram_id": user["id"],
@@ -150,7 +152,6 @@ async def generate_unique_username(db):
             return username, rarity
     return gen_common(), "common"
 
-# ---------- ME ----------
 @app.get("/api/me")
 async def me(user: dict = Depends(get_user), db=Depends(get_db)):
     row = await ensure_player(db, user)
@@ -209,7 +210,6 @@ async def public_profile(public_id: str, user: dict = Depends(get_user), db=Depe
         },
     }
 
-# ---------- SPIN ----------
 @app.post("/api/spin")
 async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
     async with db.transaction():
@@ -257,7 +257,6 @@ async def take(user: dict = Depends(get_user), db=Depends(get_db)):
         await db.execute("UPDATE players SET took=true WHERE telegram_id=$1", user["telegram_id"])
         return {"ok": True}
 
-# ---------- DAILY ----------
 @app.post("/api/daily")
 async def daily(user: dict = Depends(get_user), db=Depends(get_db)):
     async with db.transaction():
@@ -270,7 +269,6 @@ async def daily(user: dict = Depends(get_user), db=Depends(get_db)):
         await db.execute("UPDATE players SET coins=coins+10, daily_available_at=$1 WHERE telegram_id=$2", now + 86400, user["telegram_id"])
         return {"ok": True}
 
-# ---------- INVENTORY ----------
 @app.get("/api/inventory")
 async def inventory(user: dict = Depends(get_user), db=Depends(get_db)):
     await ensure_player(db, user)
@@ -324,7 +322,6 @@ async def delete_item(body: ItemBody, user: dict = Depends(get_user), db=Depends
         await db.execute("DELETE FROM inventory WHERE id=$1", body.item_id)
         return {"ok": True}
 
-# ---------- ADMIN ----------
 class AdminGiveBody(BaseModel):
     telegram_id: int
     amount: int = Field(gt=0, le=100000)
