@@ -3,288 +3,210 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Monk User</title>
+<title>MonkUser</title>
 <link rel="stylesheet" href="/static/style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">M</span>
-      <span class="brand-name" data-i18n="brand">MONK USER</span>
-    </div>
+    <div class="brand"><span class="logo">M</span><span>MONK USER</span></div>
     <div class="top-right">
-      <div class="coin-pill">
-        <span class="coin-icon">M</span>
-        <span id="coins">0</span>
-      </div>
-      <button class="profile-chip" id="profileBtn" title="Профиль">
-        <img id="avatar" alt="avatar">
-        <span class="profile-meta">
-          <span class="profile-nick" id="nickname">@user</span>
-          <span class="profile-id" id="playerId">#00000</span>
-        </span>
-        <span class="vip-crown" id="vipCrown">👑</span>
+      <div class="coins"><span class="coin-icon">M</span><span id="coins">0</span></div>
+      <button class="profile-chip" id="profileBtn">
+        <img id="avatar" alt="">
+        <div><div id="nickname">@user</div><div id="playerId">#00000</div></div>
+        <span id="vipCrown" class="crown">👑</span>
       </button>
-      <button class="icon-btn" id="settingsBtn" title="Настройки">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.5 7.5 0 0 0-2.6-1.5L14.3 3h-3.6l-.4 2.4a7.5 7.5 0 0 0-2.6 1.5l-2-.8-1.8 3.1 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h3.6l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2 .8 1.8-3.1z"/></svg>
-      </button>
+      <button class="settings-btn" id="settingsBtn">⚙</button>
     </div>
   </header>
 
-  <main class="content">
-    <section class="tab active" id="tab-spin">
-      <div class="tab-head">
-        <h1 data-i18n="spinTitle">Каждый юзернейм уникален.</h1>
-        <p class="subtitle" data-i18n="spinSubtitle">Крути, забирай, обменивай.</p>
-        <button class="help-btn" data-help="spin">?</button>
+  <!-- SPIN -->
+  <section class="tab active" id="tab-spin">
+    <div class="tab-head"><h1 data-i18n="spinTitle">Каждый юзернейм уникален.</h1><p class="subtitle" data-i18n="spinSubtitle">Крути, забирай, обменивай.</p></div>
+    <div class="spin-stage">
+      <div class="stage-glow" id="stageGlow"></div>
+      <div class="rarity-badge" id="rarityBadge">ОБЫЧНЫЙ</div>
+      <div class="username" id="usernameText">@name</div>
+      <div class="hint" id="hintText"><span class="hint-dot"></span> Нажми «Крутить»</div>
+    </div>
+    <div class="spin-controls">
+      <button class="spin-btn" id="spinBtn"><span>↻</span> <span data-i18n="spinBtn">Крутить</span> <small id="spinCost">бесплатно (50)</small></button>
+      <button class="take-btn" id="takeBtn" disabled><span>↓</span> <span data-i18n="takeBtn">Забрать</span></button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><span>⏱</span> <span id="timer">00:00:00</span></div>
+      <div class="stat-box"><span>↻</span> <span data-i18n="totalLabel">Всего</span> : <span id="totalSpins">0</span></div>
+    </div>
+    <div class="chances-box">
+      <div class="chances-head"><span data-i18n="chancesLabel">Шансы</span> <button class="help-btn" data-help="chances">?</button></div>
+      <div class="chances-bar"><i style="width:95%;background:#f5f2ec"></i><i style="width:4%;background:#7cc4ff"></i><i style="width:0.9%;background:#b99cff"></i><i style="width:0.1%;background:#f4d77a"></i></div>
+      <div class="chances-legend">
+        <span><i style="background:#f5f2ec"></i> Обычный 95%</span>
+        <span><i style="background:#7cc4ff"></i> Редкий 4%</span>
+        <span><i style="background:#b99cff"></i> Эпический 0.9%</span>
+        <span><i style="background:#f4d77a"></i> Легендарный 0.1%</span>
       </div>
+    </div>
+  </section>
 
-      <div class="spin-stage">
-        <div class="spin-glow" id="stageGlow"></div>
-        <div class="rarity-badge" id="rarityBadge">ОБЫЧНЫЙ</div>
-        <div class="big-username" id="usernameText">@name</div>
-        <div class="spin-divider"></div>
-        <div class="hint" id="hintText"><span class="hint-dot"></span> <span data-i18n="hintSpin">Нажми «Крутить»</span></div>
+  <!-- INVENTORY -->
+  <section class="tab" id="tab-inventory">
+    <div class="tab-head"><h1 data-i18n="invTitle">Инвентарь.</h1><button class="help-btn" data-help="inventory">?</button></div>
+    <div class="inv-summary">
+      <div class="inv-total"><b id="invCount">0</b><span data-i18n="invLabel">ВСЕГО НИКОВ</span></div>
+      <div class="inv-rarity-row">
+        <span><i class="dot" style="background:#f5f2ec"></i> <b id="invCommon">0</b></span>
+        <span><i class="dot" style="background:#7cc4ff"></i> <b id="invRare">0</b></span>
+        <span><i class="dot" style="background:#b99cff"></i> <b id="invEpic">0</b></span>
+        <span><i class="dot" style="background:#f4d77a"></i> <b id="invLegendary">0</b></span>
       </div>
+    </div>
+    <div class="chips">
+      <button class="chip active" data-filter="all" data-i18n="filterAll">Все</button>
+      <button class="chip" data-filter="common">Обычные</button>
+      <button class="chip" data-filter="rare">Редкие</button>
+      <button class="chip" data-filter="epic">Эпики</button>
+      <button class="chip" data-filter="legendary">Легендарные</button>
+    </div>
+    <div class="inv-list" id="invList"></div>
+  </section>
 
-      <div class="spin-controls">
-        <button class="btn btn-primary" id="spinBtn">
-          <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
-          <span data-i18n="spinBtn">Крутить</span>
-          <span class="btn-cost" id="spinCost">бесплатно (50)</span>
-        </button>
-        <button class="btn btn-ghost" id="takeBtn" disabled>
-          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
-          <span data-i18n="takeBtn">Забрать</span>
-        </button>
-      </div>
+  <!-- MARKET -->
+  <section class="tab" id="tab-market">
+    <div class="tab-head"><h1 data-i18n="marketTitle">Рынок.</h1><button class="help-btn" data-help="market">?</button></div>
+    <p class="subtitle" data-i18n="marketSubtitle">Покупай и продавай ники.</p>
+    <div class="market-toolbar">
+      <select id="marketSort" class="market-sort">
+        <option value="new">Новые</option>
+        <option value="cheap">Сначала дешёвые</option>
+        <option value="expensive">Сначала дорогие</option>
+        <option value="rarity">По редкости</option>
+      </select>
+    </div>
+    <div class="inv-list" id="marketList"><div class="market-empty"><h3>Пусто</h3><p>Пока никто не выставил лоты. Будь первым!</p></div></div>
+  </section>
 
-      <div class="timer-row">
-        <div class="timer-box">⏱ <span id="timer">50/50</span></div>
-        <div class="timer-box">↻ <span data-i18n="totalLabel">Всего</span>: <span id="totalSpins">0</span></div>
-      </div>
+  <!-- TOP -->
+  <section class="tab" id="tab-top">
+    <div class="tab-head"><h1 data-i18n="topTitle">Топ.</h1><button class="help-btn" data-help="top">?</button></div>
+    <p class="subtitle" data-i18n="topSubtitle">Лучшие игроки.</p>
+    <div class="empty-box"><h3 data-i18n="topEmptyTitle">Пока никого</h3><p data-i18n="topEmptyText">Рейтинг появится, когда игроков станет много.</p></div>
+  </section>
 
-      <div class="chances">
-        <div class="chances-head"><span data-i18n="chancesLabel">Шансы</span><button class="help-btn small" data-help="chances">?</button></div>
-        <div class="chance-bar">
-          <div class="chance-seg common" style="width:95%"></div>
-          <div class="chance-seg rare" style="width:4%"></div>
-          <div class="chance-seg epic" style="width:0.9%"></div>
-          <div class="chance-seg legendary" style="width:0.1%"></div>
-        </div>
-        <div class="chance-legend">
-          <div><i class="dot common"></i> <span data-i18n="common">Обычный</span> <b>95%</b></div>
-          <div><i class="dot rare"></i> <span data-i18n="rare">Редкий</span> <b>4%</b></div>
-          <div><i class="dot epic"></i> <span data-i18n="epic">Эпический</span> <b>0.9%</b></div>
-          <div><i class="dot legendary"></i> <span data-i18n="legendary">Легендарный</span> <b>0.1%</b></div>
-        </div>
-      </div>
-    </section>
+  <!-- BONUSES -->
+  <section class="tab" id="tab-bonuses">
+    <div class="tab-head"><h1 data-i18n="bonusTitle">Бонусы.</h1><button class="help-btn" data-help="bonuses">?</button></div>
+    <p class="subtitle" data-i18n="bonusSubtitle">Ежедневный бонус, задания и VIP.</p>
 
-    <section class="tab" id="tab-inventory">
-      <div class="tab-head"><h1 data-i18n="invTitle">Инвентарь.</h1><button class="help-btn" data-help="inventory">?</button></div>
-      <div class="inv-stats">
-        <div class="inv-count" id="invCount">0</div>
-        <div class="inv-label" data-i18n="invLabel">ВСЕГО НИКОВ</div>
-        <div class="inv-breakdown">
-          <span><i class="dot common"></i> <b id="invCommon">0</b></span>
-          <span><i class="dot rare"></i> <b id="invRare">0</b></span>
-          <span><i class="dot epic"></i> <b id="invEpic">0</b></span>
-          <span><i class="dot legendary"></i> <b id="invLegendary">0</b></span>
-        </div>
-      </div>
-      <div class="filter-row">
-        <button class="chip active" data-filter="all" data-i18n="filterAll">Все</button>
-        <button class="chip" data-filter="common" data-i18n="common">Обычные</button>
-        <button class="chip" data-filter="rare" data-i18n="rare">Редкие</button>
-        <button class="chip" data-filter="epic" data-i18n="epic">Эпики</button>
-        <button class="chip" data-filter="legendary" data-i18n="legendary">Легенды</button>
-      </div>
-      <div class="inv-list" id="invList"><div class="empty" data-i18n="emptyInv">Ничего не найдено</div></div>
-    </section>
+    <div class="bonus-card">
+      <div class="bonus-head"><h3 data-i18n="dailyBonus">Ежедневный бонус</h3><span id="dailyTimer">00:00:00</span></div>
+      <button class="pill-btn" id="dailyBtn" data-i18n="dailyTake">Забрать 10 монков</button>
+    </div>
 
-    <section class="tab" id="tab-market">
-      <div class="tab-head"><h1 data-i18n="marketTitle">Рынок.</h1><p class="subtitle" data-i18n="marketSubtitle">Покупай и продавай ники.</p><button class="help-btn" data-help="market">?</button></div>
-      <div class="filter-row" style="margin-bottom:12px;">
-        <select id="marketSort" onchange="state.marketSort=this.value;loadMarket()" style="background:#26231e;color:#fff;border:1px solid #3d3830;border-radius:8px;padding:8px 12px;font-family:inherit;">
-          <option value="new">Новые</option>
-          <option value="cheap">Сначала дешёвые</option>
-          <option value="expensive">Сначала дорогие</option>
-          <option value="rarity">По редкости</option>
-        </select>
-      </div>
-      <div id="marketList"><div class="market-empty"><h3 data-i18n="marketEmptyTitle">Пусто</h3><p data-i18n="marketEmptyText">Пока никто не выставил лоты. Будь первым!</p></div></div>
-    </section>
+    <div class="bonus-card vip-card">
+      <div class="bonus-head"><h3>VIP</h3><span id="vipStatus">Не активен</span></div>
+      <p>100 прокруток в час, корона, +10% к обмену, приоритет в топе, золотая рамка, скидка 10% на рынке.</p>
+      <button class="pill-btn" id="vipBtn">Купить VIP</button>
+      <p class="vip-note">
+        VIP даёт: 100 прокруток в час, корону в профиле, +10% к обмену ников,
+        приоритет в топе, золотую рамку, скидку 10% на рынке. Срок действия — 14 дней.
+        Оплата — 150 Telegram Stars.
+        <b>Все никнеймы виртуальные и существуют только внутри игры MonkUser.</b>
+      </p>
+    </div>
 
-    <section class="tab" id="tab-top">
-      <div class="tab-head"><h1 data-i18n="topTitle">Топ.</h1><p class="subtitle" data-i18n="topSubtitle">Лучшие игроки.</p><button class="help-btn" data-help="top">?</button></div>
-      <div id="topList"><div class="market-empty"><h3 data-i18n="topEmptyTitle">Пока никого</h3><p data-i18n="topEmptyText">Рейтинг появится, когда игроков станет много.</p></div></div>
-    </section>
+    <div class="bonus-card exclusive-section">
+      <div class="bonus-head"><h3>Эксклюзивные ники (только покупка)</h3></div>
+      <div class="exclusive-wheel">
+        <div class="exclusive-track" id="exclusiveTrack"></div>
+      </div>
+      <button class="pill-btn" onclick="openBuyExclusive()">Купить за 150 ⭐</button>
+      <p class="vip-note">Все никнеймы виртуальные и существуют только внутри игры MonkUser.</p>
+    </div>
 
-    <section class="tab" id="tab-bonuses">
-      <div class="tab-head"><h1 data-i18n="bonusTitle">Бонусы.</h1><p class="subtitle" data-i18n="bonusSubtitle">Ежедневный бонус, задания и VIP.</p><button class="help-btn" data-help="bonuses">?</button></div>
-      <div class="bonus-card">
-        <div class="bonus-head"><span data-i18n="dailyBonus">Ежедневный бонус</span><span class="bonus-timer" id="dailyTimer">24:00:00</span></div>
-        <button class="btn btn-primary" id="dailyBtn"><span data-i18n="dailyTake">Забрать 10 монков</span></button>
-      </div>
-      <div class="bonus-card">
-        <div class="bonus-head"><span>VIP</span><span class="bonus-timer" id="vipStatus">Не активен</span></div>
-        <p class="bonus-desc">100 прокруток в час, корона, +10% к обмену, приоритет в топе, золотая рамка, скидка 10% на рынке.</p>
-        <button class="btn btn-primary small" id="vipBtn">Купить VIP</button>
-        <p style="font-size:11px; color:#888; margin-top:8px; line-height:1.4;">
-          VIP даёт: 100 прокруток в час, корону в профиле, +10% к обмену ников,
-          приоритет в топе, золотую рамку, скидку 10% на рынке. Срок действия — 14 дней.
-          Оплата — 150 Telegram Stars. <b>Все никнеймы виртуальные и существуют только внутри игры MonkUser.</b>
-        </p>
-      </div>
+    <div class="bonus-card">
+      <h3 data-i18n="tasksLabel">Ежедневные задания</h3>
+      <div class="task-row"><div><b data-i18n="taskSpin">Сделай 5 прокруток</b><span>0/5</span></div><b>+10 M</b></div>
+      <div class="task-row"><div><b data-i18n="taskTake">Забери 3 ника</b><span>0/3</span></div><b>+15 M</b></div>
+      <div class="task-row"><div><b data-i18n="taskSell">Обменяй 1 ник</b><span>0/1</span></div><b>+20 M</b></div>
+    </div>
 
-      <div class="bonus-card">
-        <div class="bonus-head"><span>Эксклюзивные ники (только покупка)</span></div>
-        <div id="exclusiveShop" class="task-list" style="margin-top:8px;"></div>
-        <p style="font-size:10px; color:#666; margin-top:8px;">Все никнеймы виртуальные и существуют только внутри игры MonkUser.</p>
-      </div>
+    <div class="bonus-card ref-card">
+      <h3 data-i18n="refLabel">Приглашай друзей</h3>
+      <p data-i18n="refDesc">Вам +25 монков, другу +25 монков.</p>
+      <button class="pill-btn" id="refBtn" data-i18n="refBtn">Пригласить</button>
+    </div>
+  </section>
 
-      <div class="bonus-card">
-        <div class="bonus-head"><span data-i18n="tasksLabel">Ежедневные задания</span></div>
-        <div class="task-list">
-          <div class="task-item"><div class="task-info"><span class="task-name" data-i18n="taskSpin">Сделай 5 прокруток</span><span class="task-progress"><span id="taskSpinProg">0</span>/5</span></div><span class="task-reward">+10 M</span></div>
-          <div class="task-item"><div class="task-info"><span class="task-name" data-i18n="taskTake">Забери 3 ника</span><span class="task-progress"><span id="taskTakeProg">0</span>/3</span></div><span class="task-reward">+15 M</span></div>
-          <div class="task-item"><div class="task-info"><span class="task-name" data-i18n="taskSell">Обменяй 1 ник</span><span class="task-progress"><span id="taskSellProg">0</span>/1</span></div><span class="task-reward">+20 M</span></div>
-        </div>
-      </div>
-      <div class="bonus-card ref-card">
-        <div class="bonus-head"><span data-i18n="refLabel">Приглашай друзей</span></div>
-        <p class="bonus-desc" data-i18n="refDesc">Вам +25 монков, другу +25 монков.</p>
-        <button class="btn btn-primary small" id="refBtn"><span data-i18n="refBtn">Пригласить</span></button>
-      </div>
-    </section>
-  </main>
+  <div class="footer-short">Все username виртуальные</div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="spin" title="Крутить"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
-    <button class="nav-btn" data-tab="inventory" title="Склад"><svg viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8l2-4h12l2 4"/></svg></button>
-    <button class="nav-btn" data-tab="market" title="Рынок"><svg viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg></button>
-    <button class="nav-btn" data-tab="top" title="Топ"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M6 5H4a2 2 0 0 0 2 4M18 5h2a2 2 0 0 1-2 4M12 12v5M8 21h8M10 17h4"/></svg></button>
-    <button class="nav-btn" data-tab="bonuses" title="Бонусы"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-2s3 2 6 2c3 0 6 0 6-2s-4-2-6 2"/></svg></button>
+    <button class="nav-btn active" data-tab="spin">↻</button>
+    <button class="nav-btn" data-tab="inventory">▢</button>
+    <button class="nav-btn" data-tab="market">🛒</button>
+    <button class="nav-btn" data-tab="top">🏆</button>
+    <button class="nav-btn" data-tab="bonuses">🎁</button>
   </nav>
+</div>
 
-  <!-- ПРОФИЛЬ -->
-  <div class="modal" id="profileModal">
-    <div class="modal-content">
-      <div class="modal-head"><h2>Профиль</h2><button class="close-btn" id="closeProfile">✕</button></div>
-      <div class="profile-head">
-        <img id="profileAvatar" alt="avatar">
-        <div>
-          <div class="profile-name" id="profileName">@user</div>
-          <div class="profile-sub">ID: <span id="profileId">#00000</span> · Telegram: <span id="profileTgId">—</span></div>
-          <div class="profile-vip" id="profileVip" style="display:none">👑 VIP</div>
-        </div>
-      </div>
-      <div class="profile-stats">
-        <div class="stat"><span>Баланс</span><b id="statCoins">0</b></div>
-        <div class="stat"><span>Прокруток</span><b id="statSpins">0</b></div>
-        <div class="stat"><span>Лучший дроп</span><b id="statBest">—</b></div>
-        <div class="stat"><span>Обычные</span><b id="statCommon">0</b></div>
-        <div class="stat"><span>Редкие</span><b id="statRare">0</b></div>
-        <div class="stat"><span>Эпики</span><b id="statEpic">0</b></div>
-        <div class="stat"><span>Легенды</span><b id="statLegend">0</b></div>
-        <div class="stat"><span>VIP</span><b id="statVip">Нет</b></div>
-      </div>
-      <button class="btn btn-ghost" id="adminOpenBtn" style="display:none">Админ-панель</button>
+<!-- SETTINGS -->
+<div class="modal" id="settingsModal">
+  <div class="modal-box">
+    <h3 data-i18n="settingsTitle">Настройки</h3>
+    <label><span data-i18n="soundLabel">Звуки</span><input type="checkbox" id="soundToggle" checked></label>
+    <label><span data-i18n="notifLabel">Уведомления</span><input type="checkbox" checked></label>
+    <label><span data-i18n="langLabel">Язык</span>
+      <select id="langSelect"><option value="ru">Русский</option><option value="en">English</option></select>
+    </label>
+    <div class="settings-links">
+      <a href="#" data-doc="terms" data-i18n="termsLink">Соглашение пользователя</a>
+      <a href="#" data-doc="privacy" data-i18n="privacyLink">Политика конфиденциальности</a>
+      <a href="#" data-doc="about" data-i18n="aboutLink">О игре</a>
     </div>
-  </div>
-
-  <!-- АДМИНКА -->
-  <div class="modal" id="adminModal">
-    <div class="modal-content">
-      <div class="modal-head"><h2>Админ-панель</h2><button class="close-btn" id="closeAdmin">✕</button></div>
-      <div class="settings-list">
-        <label class="setting-row"><span>Telegram ID игрока</span><input id="adminTargetId" type="number" placeholder="123456789" style="background:#26231e;color:#fff;border:1px solid #3d3830;border-radius:8px;padding:6px 10px;width:150px"></label>
-        <label class="setting-row"><span>Монков</span><input id="adminCoins" type="number" placeholder="100" style="background:#26231e;color:#fff;border:1px solid #3d3830;border-radius:8px;padding:6px 10px;width:150px"></label>
-      </div>
-      <div class="confirm-actions">
-        <button class="btn btn-primary" id="adminGiveBtn">Выдать монки</button>
-      </div>
-
-      <div style="margin-top:16px; border-top:1px solid #2e2a24; padding-top:12px;">
-        <button class="btn btn-ghost" onclick="toggleGlobalStats()" style="width:100%;">📊 Статистика всех игроков</button>
-        <div id="globalStats" style="display:none; margin-top:12px; max-height:300px; overflow-y:auto;"></div>
-      </div>
-
-      <div style="margin-top:16px; border-top:1px solid #2e2a24; padding-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/ban',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Забанить</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/unban',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Разбанить</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/give-vip',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Выдать VIP</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/remove-vip',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Снять VIP</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/reset-spins',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Сбросить крутки</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/reset-daily',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Сбросить бонус</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/take-coins',{telegram_id:parseInt(document.getElementById('adminTargetId').value),amount:parseInt(document.getElementById('adminCoins').value)})">Забрать монки</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/set-coins',{telegram_id:parseInt(document.getElementById('adminTargetId').value),amount:parseInt(document.getElementById('adminCoins').value)})">Установить монки</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/clear-market',{})">Очистить рынок</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/add-admin',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Добавить админа</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/remove-admin',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Убрать админа</button>
-        <button class="btn btn-ghost" onclick="adminAction('/api/admin/give-item',{telegram_id:parseInt(document.getElementById('adminTargetId').value),username:prompt('Введите ник (без @)'),rarity:'legendary'})">Выдать ник</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="settingsModal">
-    <div class="modal-content">
-      <div class="modal-head"><h2 data-i18n="settingsTitle">Настройки</h2><button class="close-btn" id="closeSettings">✕</button></div>
-      <div class="settings-list">
-        <label class="setting-row"><span data-i18n="soundLabel">Звуки</span><span class="switch"><input type="checkbox" id="soundToggle" checked><span class="slider"></span></span></label>
-        <label class="setting-row"><span data-i18n="notifLabel">Уведомления</span><span class="switch"><input type="checkbox" checked><span class="slider"></span></span></label>
-        <label class="setting-row"><span data-i18n="langLabel">Язык</span><select id="langSelect"><option value="ru">Русский</option><option value="en">English</option></select></label>
-      </div>
-      <div class="settings-links">
-        <a href="#" data-doc="terms" data-i18n="termsLink">Соглашение пользователя</a>
-        <a href="#" data-doc="privacy" data-i18n="privacyLink">Политика конфиденциальности</a>
-        <a href="#" data-doc="about" data-i18n="aboutLink">О игре</a>
-      </div>
-      <button class="btn btn-ghost" style="width:100%; margin-top:12px;" onclick="window.open('https://t.me/MONKUSERBOT?start=support')">🆘 Поддержка</button>
-    </div>
-  </div>
-
-  <div class="modal" id="helpModal"><div class="modal-content"><div class="modal-head"><h2 data-i18n="helpTitle">Пояснение</h2><button class="close-btn" id="closeHelp">✕</button></div><p id="helpText"></p></div></div>
-  <div class="modal" id="docModal"><div class="modal-content doc-content"><div class="modal-head"><h2 id="docTitle"></h2><button class="close-btn" id="closeDoc">✕</button></div><div class="doc-body" id="docBody"></div></div></div>
-  <div class="modal" id="confirmModal">
-    <div class="modal-content">
-      <div class="modal-head"><h2 data-i18n="confirmTitle">Подтверждение</h2><button class="close-btn" id="closeConfirm">✕</button></div>
-      <p id="confirmText"></p>
-      <div class="confirm-actions">
-        <button class="btn btn-ghost" id="confirmNo" data-i18n="noBtn">Нет</button>
-        <button class="btn btn-primary" id="confirmYes" data-i18n="yesBtn">Да</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="pubProfileModal">
-    <div class="modal-content">
-      <div class="modal-head"><h2>Профиль игрока</h2><button class="close-btn" onclick="document.getElementById('pubProfileModal').classList.remove('open')">✕</button></div>
-      <div class="profile-head">
-        <div>
-          <div class="profile-name" id="pubProfileId">#00000</div>
-          <div class="profile-vip" id="pubProfileVip" style="display:none">👑 VIP</div>
-        </div>
-      </div>
-      <div class="profile-stats">
-        <div class="stat"><span>Прокруток</span><b id="pubStatSpins">0</b></div>
-        <div class="stat"><span>Лучший дроп</span><b id="pubStatBest">—</b></div>
-        <div class="stat"><span>Обычные</span><b id="pubStatCommon">0</b></div>
-        <div class="stat"><span>Редкие</span><b id="pubStatRare">0</b></div>
-        <div class="stat"><span>Эпики</span><b id="pubStatEpic">0</b></div>
-        <div class="stat"><span>Легенды</span><b id="pubStatLegend">0</b></div>
-      </div>
-    </div>
-  </div>
-
-  <div style="font-size:10px; color:#666; text-align:center; padding:16px; line-height:1.5;">
-    Все никнеймы (@user, @monk, @durov и др.) являются виртуальными игровыми объектами
-    и существуют только внутри игры MonkUser. Они не связаны с реальными юзернеймами Telegram.
+    <button class="support-btn" onclick="openSupport()">🆘 Поддержка</button>
+    <button id="closeSettings">Закрыть</button>
   </div>
 </div>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<!-- DOC / HELP / PROFILE / ADMIN / CONFIRM / PUBLIC PROFILE -->
+<div class="modal" id="docModal"><div class="modal-box"><h3 id="docTitle"></h3><div id="docBody"></div><button id="closeDoc">Закрыть</button></div></div>
+<div class="modal" id="helpModal"><div class="modal-box"><h3 data-i18n="helpTitle">Пояснение</h3><p id="helpText"></p><button id="closeHelp">Закрыть</button></div></div>
+<div class="modal" id="profileModal"><div class="modal-box">
+  <h3>Профиль</h3>
+  <div class="profile-row"><img id="profileAvatar"><div><b id="profileName">@user</b><span id="profileId">#00000</span></div></div>
+  <p>Telegram ID: <span id="profileTgId"></span></p>
+  <p id="profileVip" style="display:none">👑 VIP</p>
+  <div class="stat-grid">
+    <div>Монет: <b id="statCoins">0</b></div><div>Круток: <b id="statSpins">0</b></div>
+    <div>Лучший дроп: <b id="statBest">—</b></div><div>VIP: <b id="statVip">Нет</b></div>
+    <div>Обычных: <b id="statCommon">0</b></div><div>Редких: <b id="statRare">0</b></div>
+    <div>Эпиков: <b id="statEpic">0</b></div><div>Легендарных: <b id="statLegend">0</b></div>
+  </div>
+  <button id="adminOpenBtn" style="display:none">Админ-панель</button>
+  <button id="closeProfile">Закрыть</button>
+</div></div>
+<div class="modal" id="adminModal"><div class="modal-box">
+  <h3>Админ-панель</h3>
+  <input id="adminTargetId" placeholder="Telegram ID игрока">
+  <input id="adminCoins" placeholder="Монеты">
+  <button id="adminGiveBtn">Выдать монеты</button>
+  <button onclick="toggleGlobalStats()">📊 Статистика всех игроков ▼</button>
+  <div id="globalStats" style="display:none"></div>
+  <button id="closeAdmin">Закрыть</button>
+</div></div>
+<div class="modal" id="confirmModal"><div class="modal-box"><h3 data-i18n="confirmTitle">Подтверждение</h3><p id="confirmText"></p><button id="confirmYes" data-i18n="yesBtn">Да</button><button id="confirmNo" data-i18n="noBtn">Нет</button></div></div>
+<div class="modal" id="pubProfileModal"><div class="modal-box">
+  <h3>Профиль <span id="pubProfileId"></span></h3>
+  <p id="pubProfileVip" style="display:none">👑 VIP</p>
+  <div class="stat-grid">
+    <div>Круток: <b id="pubStatSpins">0</b></div><div>Лучший дроп: <b id="pubStatBest">—</b></div>
+    <div>Обычных: <b id="pubStatCommon">0</b></div><div>Редких: <b id="pubStatRare">0</b></div>
+    <div>Эпиков: <b id="pubStatEpic">0</b></div><div>Легендарных: <b id="pubStatLegend">0</b></div>
+  </div>
+</div></div>
+
 <script src="/static/app.js"></script>
 </body>
 </html>
