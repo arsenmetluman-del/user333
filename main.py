@@ -39,7 +39,6 @@ def verify_init_data(init_data: str) -> dict:
     received_hash = pairs.pop("hash", None)
     if not received_hash:
         raise ValueError("no hash")
-    pairs.pop("signature", None)
     check_string = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
     secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
     expected = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
