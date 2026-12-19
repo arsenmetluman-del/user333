@@ -14,25 +14,15 @@ const SELL_PRICE = { common:0, rare:10, epic:25, legendary:50 };
 
 function getInitData(){ return window.Telegram?.WebApp?.initData || ''; }
 
-async function api(path, options = {}){
-  const initData = getInitData();
-  const method = options.method || (options.body ? 'POST' : 'GET');
-  const headers = {
-    'Content-Type': 'application/json',
-    'X-Init-Data': initData
-  };
-  let body = options.body;
-  // Если это POST и есть тело — добавляем initData в JSON (дублируем для надёжности)
-  if (method === 'POST') {
-    try {
-      const parsed = body ? JSON.parse(body) : {};
-      parsed.initData = initData;
-      body = JSON.stringify(parsed);
-    } catch (e) {
-      body = JSON.stringify({ initData });
-    }
-  }
-  const res = await fetch(path, { ...options, method, headers, body });
+async function api(path, options = {}) {
+  const body = options.body ? JSON.parse(options.body) : {};
+  body.initData = getInitData();
+  const res = await fetch(path, {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Server error' }));
     throw new Error(err.detail || 'Error');
@@ -40,7 +30,7 @@ async function api(path, options = {}){
   return res.json();
 }
 
-let audioCtx = null;
+let audioCtx=null;
 function ensureAudio(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }
 function playTick(){ if(!state.soundOn) return; ensureAudio(); if(!audioCtx) return; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='sine'; o.frequency.value=700+Math.random()*200; g.gain.setValueAtTime(0.02,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.04); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.04); }
 function playWin(rarity){ if(!state.soundOn) return; ensureAudio(); if(!audioCtx) return; const base=rarity==='legendary'?880:rarity==='epic'?660:rarity==='rare'?520:420; const count=rarity==='legendary'?4:2; for(let i=0;i<count;i++){ const t=audioCtx.currentTime+i*0.08; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='sine'; o.frequency.value=base*(1+i*0.2); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+0.2); } }
@@ -80,7 +70,7 @@ async function doSpin(){
   $('#takeBtn').disabled=true; $('#takeBtn').classList.remove('got');
   let ticksDone=0; const tickTimer=setInterval(()=>{ if(ticksDone++>12) return; playTick(); },60);
   try{
-    const res=await api('/api/spin',{method:'POST', body: JSON.stringify({})});
+    const res=await api('/api/spin',{method:'POST'});
     await new Promise(r=>setTimeout(r,1200));
     clearInterval(tickTimer);
     stage.classList.remove('spinning'); state.current=res; state.took=false;
@@ -95,7 +85,7 @@ async function doSpin(){
 
 async function takeCurrent(){
   if(!state.current||state.took) return;
-  try{ await api('/api/take',{method:'POST', body: JSON.stringify({})}); state.took=true; $('#takeBtn').disabled=true; $('#takeBtn').classList.add('got');
+  try{ await api('/api/take',{method:'POST'}); state.took=true; $('#takeBtn').disabled=true; $('#takeBtn').classList.add('got');
     $('#hintText').innerHTML=`<span class="hint-dot"></span> ${state.lang==='ru'?'Ник забран в инвентарь ✅':'Name claimed ✅'}`;
     playWin('common'); await loadInventory();
   }catch(e){ $('#hintText').innerHTML=`<span class="hint-dot"></span> ${e.message}`; }
@@ -336,7 +326,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#closeDoc').addEventListener('click', () => $('#docModal').classList.remove('open'));
   $$('.help-btn').forEach(btn => btn.addEventListener('click', () => { $('#helpText').textContent = HELP[state.lang][btn.dataset.help] || ''; $('#helpModal').classList.add('open'); }));
   $('#closeHelp').addEventListener('click', () => $('#helpModal').classList.remove('open'));
-  $('#dailyBtn').addEventListener('click', async () => { try { await api('/api/daily', { method:'POST', body: JSON.stringify({}) }); state.coins += 10; updateCoins(); state.dailyAvailableAt = Date.now() + 86400000; $('#dailyTimer').textContent = fmtTime(86400000); $('#dailyBtn').disabled = true; playWin('rare'); } catch(e){ alert(e.message); } });
+  $('#dailyBtn').addEventListener('click', async () => { try { await api('/api/daily', { method:'POST' }); state.coins += 10; updateCoins(); state.dailyAvailableAt = Date.now() + 86400000; $('#dailyTimer').textContent = fmtTime(86400000); $('#dailyBtn').disabled = true; playWin('rare'); } catch(e){ alert(e.message); } });
   $('#refBtn').addEventListener('click', () => alert(state.lang === 'ru' ? 'Скоро!' : 'Coming soon!'));
   $('#profileBtn').addEventListener('click', () => $('#profileModal').classList.add('open'));
   $('#closeProfile').addEventListener('click', () => $('#profileModal').classList.remove('open'));
@@ -359,7 +349,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const vipBtn = $('#vipBtn');
   if(vipBtn) vipBtn.addEventListener('click', async () => {
-    try{ await api('/api/vip/buy', {method:'POST', body: JSON.stringify({})}); alert('VIP активирован на 14 дней!'); await loadMe(); }
+    try{ await api('/api/vip/buy', {method:'POST'}); alert('VIP активирован на 14 дней!'); await loadMe(); }
     catch(e){ alert(e.message); }
   });
 
