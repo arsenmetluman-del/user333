@@ -106,12 +106,20 @@
 
     <section class="tab" id="tab-market">
       <div class="tab-head"><h1 data-i18n="marketTitle">Рынок.</h1><p class="subtitle" data-i18n="marketSubtitle">Покупай и продавай ники.</p><button class="help-btn" data-help="market">?</button></div>
-      <div class="market-empty"><h3 data-i18n="marketEmptyTitle">Пусто</h3><p data-i18n="marketEmptyText">Пока никто не выставил лоты. Будь первым!</p></div>
+      <div class="filter-row" style="margin-bottom:12px;">
+        <select id="marketSort" onchange="state.marketSort=this.value;loadMarket()" style="background:#26231e;color:#fff;border:1px solid #3d3830;border-radius:8px;padding:8px 12px;font-family:inherit;">
+          <option value="new">Новые</option>
+          <option value="cheap">Сначала дешёвые</option>
+          <option value="expensive">Сначала дорогие</option>
+          <option value="rarity">По редкости</option>
+        </select>
+      </div>
+      <div id="marketList"><div class="market-empty"><h3 data-i18n="marketEmptyTitle">Пусто</h3><p data-i18n="marketEmptyText">Пока никто не выставил лоты. Будь первым!</p></div></div>
     </section>
 
     <section class="tab" id="tab-top">
       <div class="tab-head"><h1 data-i18n="topTitle">Топ.</h1><p class="subtitle" data-i18n="topSubtitle">Лучшие игроки.</p><button class="help-btn" data-help="top">?</button></div>
-      <div class="market-empty"><h3 data-i18n="topEmptyTitle">Пока никого</h3><p data-i18n="topEmptyText">Рейтинг появится, когда игроков станет много.</p></div>
+      <div id="topList"><div class="market-empty"><h3 data-i18n="topEmptyTitle">Пока никого</h3><p data-i18n="topEmptyText">Рейтинг появится, когда игроков станет много.</p></div></div>
     </section>
 
     <section class="tab" id="tab-bonuses">
@@ -124,7 +132,19 @@
         <div class="bonus-head"><span>VIP</span><span class="bonus-timer" id="vipStatus">Не активен</span></div>
         <p class="bonus-desc">100 прокруток в час, корона, +10% к обмену, приоритет в топе, золотая рамка, скидка 10% на рынке.</p>
         <button class="btn btn-primary small" id="vipBtn">Купить VIP</button>
+        <p style="font-size:11px; color:#888; margin-top:8px; line-height:1.4;">
+          VIP даёт: 100 прокруток в час, корону в профиле, +10% к обмену ников,
+          приоритет в топе, золотую рамку, скидку 10% на рынке. Срок действия — 14 дней.
+          Оплата — 150 Telegram Stars. <b>Все никнеймы виртуальные и существуют только внутри игры MonkUser.</b>
+        </p>
       </div>
+
+      <div class="bonus-card">
+        <div class="bonus-head"><span>Эксклюзивные ники (только покупка)</span></div>
+        <div id="exclusiveShop" class="task-list" style="margin-top:8px;"></div>
+        <p style="font-size:10px; color:#666; margin-top:8px;">Все никнеймы виртуальные и существуют только внутри игры MonkUser.</p>
+      </div>
+
       <div class="bonus-card">
         <div class="bonus-head"><span data-i18n="tasksLabel">Ежедневные задания</span></div>
         <div class="task-list">
@@ -186,6 +206,26 @@
       <div class="confirm-actions">
         <button class="btn btn-primary" id="adminGiveBtn">Выдать монки</button>
       </div>
+
+      <div style="margin-top:16px; border-top:1px solid #2e2a24; padding-top:12px;">
+        <button class="btn btn-ghost" onclick="toggleGlobalStats()" style="width:100%;">📊 Статистика всех игроков</button>
+        <div id="globalStats" style="display:none; margin-top:12px; max-height:300px; overflow-y:auto;"></div>
+      </div>
+
+      <div style="margin-top:16px; border-top:1px solid #2e2a24; padding-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/ban',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Забанить</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/unban',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Разбанить</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/give-vip',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Выдать VIP</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/remove-vip',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Снять VIP</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/reset-spins',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Сбросить крутки</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/reset-daily',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Сбросить бонус</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/take-coins',{telegram_id:parseInt(document.getElementById('adminTargetId').value),amount:parseInt(document.getElementById('adminCoins').value)})">Забрать монки</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/set-coins',{telegram_id:parseInt(document.getElementById('adminTargetId').value),amount:parseInt(document.getElementById('adminCoins').value)})">Установить монки</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/clear-market',{})">Очистить рынок</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/add-admin',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Добавить админа</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/remove-admin',{telegram_id:parseInt(document.getElementById('adminTargetId').value)})">Убрать админа</button>
+        <button class="btn btn-ghost" onclick="adminAction('/api/admin/give-item',{telegram_id:parseInt(document.getElementById('adminTargetId').value),username:prompt('Введите ник (без @)'),rarity:'legendary'})">Выдать ник</button>
+      </div>
     </div>
   </div>
 
@@ -202,6 +242,7 @@
         <a href="#" data-doc="privacy" data-i18n="privacyLink">Политика конфиденциальности</a>
         <a href="#" data-doc="about" data-i18n="aboutLink">О игре</a>
       </div>
+      <button class="btn btn-ghost" style="width:100%; margin-top:12px;" onclick="window.open('https://t.me/MONKUSERBOT?start=support')">🆘 Поддержка</button>
     </div>
   </div>
 
@@ -217,9 +258,7 @@
       </div>
     </div>
   </div>
-</div>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <!-- ПУБЛИЧНЫЙ ПРОФИЛЬ -->
+
   <div class="modal" id="pubProfileModal">
     <div class="modal-content">
       <div class="modal-head"><h2>Профиль игрока</h2><button class="close-btn" onclick="document.getElementById('pubProfileModal').classList.remove('open')">✕</button></div>
@@ -239,6 +278,13 @@
       </div>
     </div>
   </div>
+
+  <div style="font-size:10px; color:#666; text-align:center; padding:16px; line-height:1.5;">
+    Все никнеймы (@user, @monk, @durov и др.) являются виртуальными игровыми объектами
+    и существуют только внутри игры MonkUser. Они не связаны с реальными юзернеймами Telegram.
+  </div>
+</div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
