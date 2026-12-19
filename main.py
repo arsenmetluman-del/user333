@@ -19,6 +19,10 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 ADMIN_ID = 5775905262
 BOT_USERNAME = "MONKUSERBOT"
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://user333.vercel.app")
+VIP_PRICE_STARS = 150
+EXCLUSIVE_PRICE_STARS = 500
+EXCHANGE_FEE = 25
+MARKET_COMMISSION = 0.15
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -34,6 +38,7 @@ async def get_db():
     finally:
         await conn.close()
 
+# ---------- INIT DATA ----------
 def verify_init_data(init_data: str) -> dict:
     pairs = dict(parse_qsl(init_data, strict_parsing=True))
     received_hash = pairs.pop("hash", None)
@@ -53,11 +58,10 @@ class AuthBody(BaseModel):
     initData: str = ""
 
 async def get_user(body: AuthBody) -> dict:
-    init_data = body.initData
-    if not init_data:
+    if not body.initData:
         raise HTTPException(401, "Invalid auth")
     try:
-        fields = verify_init_data(init_data)
+        fields = verify_init_data(body.initData)
         user = json.loads(fields["user"])
         return {
             "telegram_id": user["id"],
@@ -69,6 +73,7 @@ async def get_user(body: AuthBody) -> dict:
         print("AUTH ERROR:", repr(e))
         raise HTTPException(401, str(e))
 
+# ---------- PLAYER ----------
 def gen_public_id():
     return str(random.randint(10000, 99999))
 
@@ -82,10 +87,15 @@ async def ensure_player(db, user):
             if not exists:
                 break
         await db.execute(
-            "INSERT INTO players (telegram_id, coins, free_spins, public_id) VALUES ($1, 50, 50, $2)",
-            user["telegram_id"], pid
+            "INSERT INTO players (telegram_id, coins, free_spins, public_id, username, first_name, photo_url) VALUES ($1, 50, 50, $2, $3, $4, $5)",
+            user["telegram_id"], pid, user["username"], user["first_name"], user["photo_url"]
         )
         row = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", user["telegram_id"])
+    else:
+        await db.execute(
+            "UPDATE players SET username=$1, first_name=$2, photo_url=$3 WHERE telegram_id=$4",
+            user["username"], user["first_name"], user["photo_url"], user["telegram_id"]
+        )
     return row
 
 async def check_not_banned(db, telegram_id):
@@ -93,12 +103,16 @@ async def check_not_banned(db, telegram_id):
     if banned:
         raise HTTPException(403, "You are banned")
 
+async def add_notification(db, telegram_id, text):
+    await db.execute("INSERT INTO notifications (telegram_id, text) VALUES ($1,$2)", telegram_id, text)
+
+# ---------- GENERATOR ----------
 RANDOM_WORDS = ["bmw","audi","ford","jeep","tesla","toyota","honda","nissan","mazda","volvo","lexus","porsche","ferrari","subaru","mercedes","iphone","pixel","samsung","sony","asus","acer","dell","lenovo","xiaomi","huawei","oppo","vivo","oneplus","nokia","motorola","macbook","ipad","playstation","xbox","nike","adidas","puma","reebok","vans","converse","fila","kappa","underarmour","columbia","crocs","timberland","minecraft","roblox","fortnite","gta","dota","valorant","pubg","apex","zelda","mario","pokemon","sonic","skyrim","witcher","cyberpunk","drake","kanye","eminem","snoop","tupac","biggie","rihanna","beyonce","basta","face","mrbeast","pewdiepie","ninja","shroud","xqc","faker","s1mple","cola","pepsi","fanta","sprite","redbull","monster","coffee","latte","pizza","burger","sushi","storm","frost","rain","snow","wind","cloud","moon","star","comet","nova","venus","mars","jupiter","saturn","earth","wolf","lion","tiger","bear","fox","hawk","eagle","shark","panther","dragon","phoenix","raven","owl","falcon","king","lord","dark","neon","zero","hero","ghost","shadow","blaze","angel","demon","rider","hunter","master","legend","myth","god","boss","alpha","omega","prime","elite","pro","max","ultra","mega","super","zeus","ares","thor","loki","odin","hades","poseidon","apollo","athena","hermes","kratos","anubis","atom","proton","quantum","photon","laser","radar","cyber","matrix","vector","pixel","binary","code"]
 REPEAT_LETTERS = list("abcdefghijklmnopqrstuvwxyz")
 GOOD_DIGITS = ["111","222","333","777","888","999","000","007","001","77","88","99","00","11","7","8","9"]
 SELL_PRICE = {"common": 0, "rare": 10, "epic": 25, "legendary": 50}
 EXCLUSIVE = {"user", "monk", "durov"}
-SHOP_EXCLUSIVE = {"user": 150, "monk": 150, "durov": 150}
+SHOP_EXCLUSIVE = {"user": 500, "monk": 500, "durov": 500}
 
 def gen_common():
     for _ in range(50):
@@ -155,6 +169,7 @@ async def generate_unique_username(db):
             return username, rarity
     return gen_common(), "common"
 
+# ---------- ME ----------
 @app.post("/api/me")
 async def me(body: AuthBody, db=Depends(get_db)):
     user = await get_user(body)
@@ -162,12 +177,13 @@ async def me(body: AuthBody, db=Depends(get_db)):
     is_admin = bool(await db.fetchval("SELECT 1 FROM admins WHERE telegram_id=$1", user["telegram_id"]))
     inv = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity", row["id"])
     counts = {r["rarity"]: r["cnt"] for r in inv}
+    unread = await db.fetchval("SELECT COUNT(*) FROM notifications WHERE telegram_id=$1 AND read=false", user["telegram_id"])
     return {
         "public_id": row["public_id"],
         "telegram_id": user["telegram_id"],
-        "username": user["username"],
+        "username": row["first_name"] or user["first_name"] or "",
         "first_name": user["first_name"],
-        "photo_url": user["photo_url"],
+        "photo_url": row["photo_url"] or user["photo_url"],
         "coins": row["coins"],
         "free_spins": row["free_spins"],
         "vip": row["vip"],
@@ -175,21 +191,19 @@ async def me(body: AuthBody, db=Depends(get_db)):
         "is_admin": is_admin,
         "total_spins": row["total_spins"],
         "best_drop": row["best_drop"],
-        "inventory_counts": {
-            "common": counts.get("common", 0),
-            "rare": counts.get("rare", 0),
-            "epic": counts.get("epic", 0),
-            "legendary": counts.get("legendary", 0),
-        },
+        "best_username": row["best_username"],
+        "inventory_counts": {"common": counts.get("common", 0), "rare": counts.get("rare", 0), "epic": counts.get("epic", 0), "legendary": counts.get("legendary", 0)},
         "daily_available_at": row["daily_available_at"],
         "free_spin_timer": row["free_spin_timer"],
+        "unread_notifications": unread or 0,
     }
 
+# ---------- PROFILE ----------
 @app.post("/api/profile/{public_id}")
 async def public_profile(public_id: str, body: AuthBody, db=Depends(get_db)):
-    user = await get_user(body)
+    await get_user(body)
     row = await db.fetchrow(
-        "SELECT id, public_id, vip, banned, total_spins, best_drop FROM players WHERE public_id=$1",
+        "SELECT id, public_id, first_name, vip, banned, total_spins, best_drop, best_username, photo_url FROM players WHERE public_id=$1",
         public_id
     )
     if not row:
@@ -198,17 +212,16 @@ async def public_profile(public_id: str, body: AuthBody, db=Depends(get_db)):
     counts = {r["rarity"]: r["cnt"] for r in inv}
     return {
         "public_id": row["public_id"],
+        "first_name": row["first_name"],
+        "photo_url": row["photo_url"],
         "vip": row["vip"],
         "total_spins": row["total_spins"],
         "best_drop": row["best_drop"],
-        "inventory_counts": {
-            "common": counts.get("common", 0),
-            "rare": counts.get("rare", 0),
-            "epic": counts.get("epic", 0),
-            "legendary": counts.get("legendary", 0),
-        },
+        "best_username": row["best_username"],
+        "inventory_counts": {"common": counts.get("common", 0), "rare": counts.get("rare", 0), "epic": counts.get("epic", 0), "legendary": counts.get("legendary", 0)},
     }
 
+# ---------- SPIN ----------
 @app.post("/api/spin")
 async def spin(body: AuthBody, db=Depends(get_db)):
     user = await get_user(body)
@@ -221,11 +234,9 @@ async def spin(body: AuthBody, db=Depends(get_db)):
         coins = row["coins"]
         timer = row["free_spin_timer"]
         max_free = 100 if row["vip"] else 50
-
         if free_spins < max_free and now >= timer:
             free_spins = max_free
             timer = 0
-
         if free_spins > 0:
             free_spins -= 1
             if timer == 0 and free_spins < max_free:
@@ -234,7 +245,6 @@ async def spin(body: AuthBody, db=Depends(get_db)):
             coins -= 1
         else:
             raise HTTPException(400, "No spins or coins")
-
         username, rarity = await generate_unique_username(db)
         await db.execute(
             "UPDATE players SET coins=$1, free_spins=$2, free_spin_timer=$3, current_username=$4, current_rarity=$5, took=false, total_spins=total_spins+1 WHERE telegram_id=$6",
@@ -243,7 +253,7 @@ async def spin(body: AuthBody, db=Depends(get_db)):
         rank = {"common":1,"rare":2,"epic":3,"legendary":4}
         cur_best = row["best_drop"]
         if not cur_best or rank[rarity] > rank.get(cur_best, 0):
-            await db.execute("UPDATE players SET best_drop=$1 WHERE telegram_id=$2", rarity, user["telegram_id"])
+            await db.execute("UPDATE players SET best_drop=$1, best_username=$2 WHERE telegram_id=$3", rarity, username, user["telegram_id"])
         return {"username": username, "rarity": rarity}
 
 @app.post("/api/take")
@@ -274,6 +284,7 @@ async def daily(body: AuthBody, db=Depends(get_db)):
         await db.execute("UPDATE players SET coins=coins+10, daily_available_at=$1 WHERE telegram_id=$2", now + 86400, user["telegram_id"])
         return {"ok": True}
 
+# ---------- INVENTORY ----------
 @app.post("/api/inventory")
 async def inventory(body: AuthBody, db=Depends(get_db)):
     user = await get_user(body)
@@ -331,6 +342,7 @@ async def delete_item(body: ItemBody, db=Depends(get_db)):
         await db.execute("DELETE FROM inventory WHERE id=$1", body.item_id)
         return {"ok": True}
 
+# ---------- MARKET ----------
 class MarketListBody(ItemBody):
     price: int = Field(gt=0, le=100000)
 
@@ -353,7 +365,7 @@ async def market_list(body: MarketListBody, db=Depends(get_db)):
 
 @app.post("/api/market")
 async def market(body: AuthBody, sort: str = "new", rarity: str = "", db=Depends(get_db)):
-    user = await get_user(body)
+    await get_user(body)
     order = {
         "cheap": "price ASC",
         "expensive": "price DESC",
@@ -384,18 +396,20 @@ async def market_buy(body: MarketBuyBody, db=Depends(get_db)):
         if buyer["coins"] < lot["price"]:
             raise HTTPException(400, "Not enough coins")
         await db.execute("UPDATE players SET coins=coins-$1 WHERE telegram_id=$2", lot["price"], user["telegram_id"])
-        seller_get = int(lot["price"] * 0.85)
+        seller_get = int(lot["price"] * (1 - MARKET_COMMISSION))
         await db.execute("UPDATE players SET coins=coins+$1 WHERE telegram_id=$2", seller_get, lot["seller_id"])
         await db.execute(
             "INSERT INTO inventory (player_id, username, rarity, owner_public_id) VALUES ($1,$2,$3,$4)",
             buyer["id"], lot["username"], lot["rarity"], buyer["public_id"]
         )
         await db.execute("UPDATE market_lots SET sold=true WHERE id=$1", body.lot_id)
+        await add_notification(db, lot["seller_id"], f"Ваш ник @{lot['username']} продан за {lot['price']} M (комиссия 15%)")
         return {"ok": True}
 
+# ---------- EXCLUSIVE SHOP ----------
 @app.post("/api/shop/exclusive")
 async def shop_exclusive(body: AuthBody, db=Depends(get_db)):
-    user = await get_user(body)
+    await get_user(body)
     result = []
     for name, price in SHOP_EXCLUSIVE.items():
         taken = await db.fetchval(
@@ -428,16 +442,14 @@ async def shop_exclusive_buy(body: ShopBody, db=Depends(get_db)):
         )
         return {"ok": True}
 
+# ---------- VIP ----------
 @app.post("/api/vip/buy")
 async def vip_buy(body: AuthBody, db=Depends(get_db)):
     user = await get_user(body)
     async with db.transaction():
         await ensure_player(db, user)
         expires = int(time.time()) + 14 * 86400
-        await db.execute(
-            "UPDATE players SET vip=true, vip_expires=$1 WHERE telegram_id=$2",
-            expires, user["telegram_id"]
-        )
+        await db.execute("UPDATE players SET vip=true, vip_expires=$1 WHERE telegram_id=$2", expires, user["telegram_id"])
         return {"ok": True, "expires": expires}
 
 @app.post("/api/vip/status")
@@ -451,6 +463,109 @@ async def vip_status(body: AuthBody, db=Depends(get_db)):
         await db.execute("UPDATE players SET vip=false WHERE telegram_id=$1", user["telegram_id"])
     return {"vip": bool(row["vip"] and not expired), "expires": row["vip_expires"]}
 
+# ---------- EXCHANGE (между игроками) ----------
+class ExchangeOfferBody(AuthBody):
+    to_public_id: str
+    from_item_id: int
+    to_item_id: int
+
+@app.post("/api/exchange/offer")
+async def exchange_offer(body: ExchangeOfferBody, db=Depends(get_db)):
+    user = await get_user(body)
+    async with db.transaction():
+        await ensure_player(db, user)
+        if user["coins"] < EXCHANGE_FEE:
+            raise HTTPException(400, f"Нужно {EXCHANGE_FEE} монков для обмена")
+        target = await db.fetchrow("SELECT * FROM players WHERE public_id=$1", body.to_public_id)
+        if not target:
+            raise HTTPException(404, "Игрок не найден")
+        own_item = await db.fetchrow(
+            "SELECT i.id FROM inventory i JOIN players p ON p.id=i.player_id WHERE i.id=$1 AND p.telegram_id=$2",
+            body.from_item_id, user["telegram_id"]
+        )
+        target_item = await db.fetchrow(
+            "SELECT i.id FROM inventory i JOIN players p ON p.id=i.player_id WHERE i.id=$1 AND p.telegram_id=$2",
+            body.to_item_id, target["telegram_id"]
+        )
+        if not own_item or not target_item:
+            raise HTTPException(403, "Ник не найден")
+        await db.execute(
+            "INSERT INTO exchange_offers (from_id, to_id, from_item_id, to_item_id) VALUES ($1,$2,$3,$4)",
+            user["telegram_id"], target["telegram_id"], body.from_item_id, body.to_item_id
+        )
+        await add_notification(db, target["telegram_id"], f"Вам предложили обмен: @{body.to_public_id}. Откройте уведомления.")
+        return {"ok": True}
+
+@app.post("/api/exchange/accept")
+async def exchange_accept(body: AuthBody, offer_id: int, db=Depends(get_db)):
+    user = await get_user(body)
+    async with db.transaction():
+        offer = await db.fetchrow("SELECT * FROM exchange_offers WHERE id=$1 AND to_id=$2 AND status='pending' FOR UPDATE", offer_id, user["telegram_id"])
+        if not offer:
+            raise HTTPException(404, "Предложение не найдено")
+        fee = EXCHANGE_FEE
+        owner = await db.fetchrow("SELECT coins FROM players WHERE telegram_id=$1 FOR UPDATE", offer["from_id"])
+        if owner["coins"] < fee:
+            raise HTTPException(400, "У отправителя не хватает монков")
+        await db.execute("UPDATE players SET coins=coins-$1 WHERE telegram_id=$2", fee, offer["from_id"])
+        await db.execute("UPDATE inventory SET player_id=(SELECT id FROM players WHERE telegram_id=$1) WHERE id=$2", offer["to_id"], offer["from_item_id"])
+        await db.execute("UPDATE inventory SET player_id=(SELECT id FROM players WHERE telegram_id=$1) WHERE id=$2", offer["from_id"], offer["to_item_id"])
+        await db.execute("UPDATE exchange_offers SET status='accepted' WHERE id=$1", offer_id)
+        return {"ok": True}
+
+@app.post("/api/exchange/reject")
+async def exchange_reject(body: AuthBody, offer_id: int, db=Depends(get_db)):
+    user = await get_user(body)
+    await db.execute("UPDATE exchange_offers SET status='rejected' WHERE id=$1 AND to_id=$2", offer_id, user["telegram_id"])
+    return {"ok": True}
+
+# ---------- TRANSFER ----------
+class TransferBody(AuthBody):
+    item_id: int
+    to_public_id: str
+
+@app.post("/api/transfer")
+async def transfer(body: TransferBody, db=Depends(get_db)):
+    user = await get_user(body)
+    async with db.transaction():
+        item = await db.fetchrow(
+            "SELECT i.id FROM inventory i JOIN players p ON p.id=i.player_id WHERE i.id=$1 AND p.telegram_id=$2",
+            body.item_id, user["telegram_id"]
+        )
+        if not item:
+            raise HTTPException(403, "Не твой ник")
+        target = await db.fetchrow("SELECT * FROM players WHERE public_id=$1", body.to_public_id)
+        if not target:
+            raise HTTPException(404, "Игрок не найден")
+        await db.execute("UPDATE inventory SET player_id=$1 WHERE id=$2", target["id"], body.item_id)
+        return {"ok": True}
+
+# ---------- NOTIFICATIONS ----------
+@app.post("/api/notifications")
+async def get_notifications(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
+    rows = await db.fetch("SELECT id, text, read, created_at FROM notifications WHERE telegram_id=$1 ORDER BY id DESC LIMIT 50", user["telegram_id"])
+    return [dict(r) for r in rows]
+
+@app.post("/api/notifications/read")
+async def read_notifications(body: AuthBody, db=Depends(get_db)):
+    user = await get_user(body)
+    await db.execute("UPDATE notifications SET read=true WHERE telegram_id=$1", user["telegram_id"])
+    return {"ok": True}
+
+# ---------- TOP ----------
+@app.post("/api/top")
+async def top(body: AuthBody, mode: str = "coins", db=Depends(get_db)):
+    await get_user(body)
+    if mode == "coins":
+        rows = await db.fetch("SELECT public_id, first_name, photo_url, vip, coins, total_spins, best_drop FROM players WHERE banned=false ORDER BY coins DESC LIMIT 50")
+    elif mode == "usernames":
+        rows = await db.fetch("SELECT public_id, first_name, photo_url, vip, coins, total_spins, best_drop, best_username FROM players WHERE banned=false AND best_username IS NOT NULL ORDER BY total_spins DESC LIMIT 50")
+    else:
+        rows = await db.fetch("SELECT public_id, first_name, photo_url, vip, coins, total_spins, best_drop FROM players WHERE banned=false ORDER BY total_spins DESC LIMIT 50")
+    return [dict(r) for r in rows]
+
+# ---------- ADMIN ----------
 async def require_admin(body: AuthBody, db=Depends(get_db)):
     user = await get_user(body)
     ok = await db.fetchval("SELECT 1 FROM admins WHERE telegram_id=$1", user["telegram_id"])
@@ -472,7 +587,7 @@ class AdminItemBody(AuthBody):
 
 @app.post("/api/admin/global-stats")
 async def admin_global_stats(body: AuthBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     total_players = await db.fetchval("SELECT COUNT(*) FROM players")
     total_items = await db.fetchval("SELECT COUNT(*) FROM inventory")
     total_coins = await db.fetchval("SELECT COALESCE(SUM(coins),0) FROM players")
@@ -481,9 +596,9 @@ async def admin_global_stats(body: AuthBody, db=Depends(get_db)):
     vip_count = await db.fetchval("SELECT COUNT(*) FROM players WHERE vip=true")
     rarity_rows = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory GROUP BY rarity")
     rarity_stats = {r["rarity"]: r["cnt"] for r in rarity_rows}
-    top_spins = await db.fetch("SELECT public_id, username, first_name, total_spins, coins, vip, banned FROM players ORDER BY total_spins DESC LIMIT 10")
-    top_coins = await db.fetch("SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY coins DESC LIMIT 10")
-    recent = await db.fetch("SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY id DESC LIMIT 10")
+    top_spins = await db.fetch("SELECT public_id, first_name, total_spins, coins, vip, banned FROM players ORDER BY total_spins DESC LIMIT 10")
+    top_coins = await db.fetch("SELECT public_id, first_name, coins, total_spins, vip, banned FROM players ORDER BY coins DESC LIMIT 10")
+    recent = await db.fetch("SELECT public_id, first_name, coins, total_spins, vip, banned FROM players ORDER BY id DESC LIMIT 10")
     return {
         "totals": {"players": total_players, "items": total_items, "coins": total_coins, "spins": total_spins, "banned": banned_count, "vip": vip_count},
         "rarity": rarity_stats,
@@ -494,34 +609,34 @@ async def admin_global_stats(body: AuthBody, db=Depends(get_db)):
 
 @app.post("/api/admin/players")
 async def admin_players(body: AuthBody, limit: int = 50, search: str = "", db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     if search:
         rows = await db.fetch(
-            "SELECT telegram_id, public_id, username, first_name, coins, free_spins, vip, banned, total_spins FROM players WHERE username ILIKE $1 OR first_name ILIKE $1 OR public_id=$2 LIMIT $3",
+            "SELECT telegram_id, public_id, first_name, coins, free_spins, vip, banned, total_spins FROM players WHERE first_name ILIKE $1 OR public_id=$2 LIMIT $3",
             f"%{search}%", search, limit
         )
     else:
         rows = await db.fetch(
-            "SELECT telegram_id, public_id, username, first_name, coins, free_spins, vip, banned, total_spins FROM players ORDER BY total_spins DESC LIMIT $1",
+            "SELECT telegram_id, public_id, first_name, coins, free_spins, vip, banned, total_spins FROM players ORDER BY total_spins DESC LIMIT $1",
             limit
         )
     return [dict(r) for r in rows]
 
 @app.post("/api/admin/ban")
 async def admin_ban(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET banned=true WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/unban")
 async def admin_unban(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET banned=false WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/give-coins")
 async def admin_give_coins(body: AdminCoinsBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute(
         "INSERT INTO players (telegram_id, coins, free_spins) VALUES ($1, $2, 50) ON CONFLICT (telegram_id) DO UPDATE SET coins = players.coins + $2",
         body.telegram_id, body.amount
@@ -530,37 +645,37 @@ async def admin_give_coins(body: AdminCoinsBody, db=Depends(get_db)):
 
 @app.post("/api/admin/take-coins")
 async def admin_take_coins(body: AdminCoinsBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET coins = GREATEST(coins - $1, 0) WHERE telegram_id=$2", body.amount, body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/set-coins")
 async def admin_set_coins(body: AdminCoinsBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET coins=$1 WHERE telegram_id=$2", body.amount, body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/give-vip")
 async def admin_give_vip(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET vip=true WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/remove-vip")
 async def admin_remove_vip(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET vip=false WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/reset-spins")
 async def admin_reset_spins(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET free_spins=50, free_spin_timer=0 WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/give-item")
 async def admin_give_item(body: AdminItemBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     player = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", body.telegram_id)
     if not player:
         raise HTTPException(404, "Player not found")
@@ -572,7 +687,7 @@ async def admin_give_item(body: AdminItemBody, db=Depends(get_db)):
 
 @app.post("/api/admin/delete-item")
 async def admin_delete_item(body: AdminItemBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     player = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", body.telegram_id)
     if not player:
         raise HTTPException(404, "Player not found")
@@ -581,28 +696,29 @@ async def admin_delete_item(body: AdminItemBody, db=Depends(get_db)):
 
 @app.post("/api/admin/clear-market")
 async def admin_clear_market(body: AuthBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("DELETE FROM market_lots WHERE sold=false")
     return {"ok": True}
 
 @app.post("/api/admin/add-admin")
 async def admin_add_admin(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("INSERT INTO admins (telegram_id) VALUES ($1) ON CONFLICT DO NOTHING", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/remove-admin")
 async def admin_remove_admin(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("DELETE FROM admins WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
 @app.post("/api/admin/reset-daily")
 async def admin_reset_daily(body: AdminUserBody, db=Depends(get_db)):
-    admin = await require_admin(body, db)
+    await require_admin(body, db)
     await db.execute("UPDATE players SET daily_available_at=0 WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
+# ---------- TELEGRAM BOT ----------
 TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 async def send_message(chat_id: int, text: str, reply_markup=None):
@@ -624,7 +740,7 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
     if text == "/start":
         await send_message(
             chat_id,
-            "👋 Привет! Это бот игры <b>MonkUser</b>.\n\nКрути ники, собирай коллекцию, продавай на рынке.\nНажми кнопку ниже, чтобы открыть игру 👇",
+            "👋 Привет! Это бот игры <b>MonkUser</b>.\n\nКрути ники, собирай коллекцию, продавай на рынке.",
             reply_markup={"inline_keyboard": [[{"text": "🎮 Открыть MonkUser", "web_app": {"url": WEBAPP_URL}}]]}
         )
         return {"ok": True}
@@ -640,7 +756,8 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
     if text.startswith("/reply ") and chat_id == ADMIN_ID:
         parts = text.split(" ", 2)
         if len(parts) == 3:
-            target_id = int(parts[1]); reply_text = parts[2]
+            target_id = int(parts[1])
+            reply_text = parts[2]
             await send_message(target_id, f"💬 <b>Поддержка MonkUser:</b>\n{reply_text}")
             await send_message(chat_id, "✅ Ответ отправлен.")
         return {"ok": True}
@@ -651,15 +768,18 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
         return {"ok": True}
 
     if not text.startswith("/"):
-        username = msg["from"].get("username", "")
+        first_name = msg["from"].get("first_name", "")
         await db.execute(
             "INSERT INTO support_messages (telegram_id, username, message) VALUES ($1,$2,$3)",
-            chat_id, username, text
+            chat_id, first_name, text
         )
         await send_message(chat_id, "✅ Сообщение отправлено в поддержку. Мы ответим вам в ближайшее время.")
         await send_message(
             ADMIN_ID,
-            f"🆘 <b>Новое обращение в поддержку</b>\n\nОт: @{username or '—'} (ID: <code>{chat_id}</code>)\nТекст: {text}\n\nОтветить: <code>/reply {chat_id} текст ответа</code>"
+            f"🆘 <b>Новое обращение в поддержку</b>\n\n"
+            f"От: {first_name or '—'} (ID: <code>{chat_id}</code>)\n"
+            f"Текст: {text}\n\n"
+            f"Ответить: <code>/reply {chat_id} текст ответа</code>"
         )
         return {"ok": True}
 
