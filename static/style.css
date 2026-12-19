@@ -244,3 +244,29 @@ body{
 .inv-item .owner{font-size:10px;color:var(--text-dim);margin-top:2px}
 .inv-item .owner a{color:#f4d77a;text-decoration:none}
 .inv-item .owner a:hover{text-decoration:underline}
+.inv-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.inv-item .actions {
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+}
+.mini-btn {
+  font-size: 11px;
+  padding: 0 6px;
+  height: 36px;
+}
+.spin-stage.spinning .big-username {
+  animation: spinBlur 0.5s linear infinite;
+  filter: blur(2px);
+  opacity: 0.8;
+}
+@keyframes spinBlur {
+  0%   { transform: translateY(0) scale(1); }
+  25%  { transform: translateY(-6px) scale(1.04); }
+  50%  { transform: translateY(0) scale(1.06); }
+  75%  { transform: translateY(6px) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
