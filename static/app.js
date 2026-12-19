@@ -303,9 +303,66 @@ async function adminAction(endpoint, body){
 }
 window.adminAction = adminAction;
 
+/* ---------- SUPPORT / EXCLUSIVE ---------- */
+window.openSupport = function(){
+  const tgUser = (window.Telegram?.WebApp?.initDataUnsafe?.user?.username) || '';
+  const bot = 'MONKUSERBOT';
+  const url = `https://t.me/${bot}?start=support`;
+  if (window.Telegram?.WebApp?.openTelegramLink) {
+    window.Telegram.WebApp.openTelegramLink(url);
+  } else {
+    window.open(url, '_blank');
+  }
+  $('#settingsModal')?.classList.remove('open');
+};
+
+const EXCLUSIVE_NAMES = [
+  { name: 'user', price: 150 },
+  { name: 'monk', price: 150 },
+  { name: 'durov', price: 150 },
+];
+
+function renderExclusiveWheel(){
+  const track = document.getElementById('exclusiveTrack');
+  if (!track) return;
+  const cards = [...EXCLUSIVE_NAMES, ...EXCLUSIVE_NAMES].map(it => `
+    <div class="exclusive-card">
+      @${it.name}
+      <div class="price">${it.price} ⭐</div>
+    </div>
+  `).join('');
+  track.innerHTML = cards;
+}
+
+window.openBuyExclusive = async function(){
+  try{
+    const items = await api('/api/shop/exclusive');
+    const available = items.filter(i => i.available);
+    if(!available.length){
+      alert('Все эксклюзивные ники уже проданы');
+      return;
+    }
+    const list = available.map(i => `@${i.username} — ${i.price} ⭐`).join('\n');
+    const chosen = prompt('Какой ник хотите купить?\n' + list + '\n\nВведите username:');
+    if(!chosen) return;
+    const found = available.find(i => i.username === chosen.trim().replace('@',''));
+    if(!found){ alert('Такого ника нет'); return; }
+    const ok = confirm(
+      `Внимание! @${found.username} — виртуальный никнейм, существует только внутри игры MonkUser. ` +
+      `Он не связан с реальным юзернеймом Telegram.\n\nКупить за ${found.price} ⭐?`
+    );
+    if(!ok) return;
+    await api('/api/shop/exclusive/buy', { method:'POST', body: JSON.stringify({ username: found.username }) });
+    alert(`@${found.username} куплен! Он в инвентаре.`);
+    await loadInventory();
+    await loadMe();
+  }catch(e){ alert(e.message); }
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
   if(window.Telegram?.WebApp){ window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
   updateCoins(); updateSpinCost(); renderInventory(); updateInvStats();
+  renderExclusiveWheel();
 
   const bonusTab = $('#tab-bonuses');
   if (bonusTab && !bonusTab.querySelector('.bonus-coin')) {
@@ -352,6 +409,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     try{ await api('/api/vip/buy', {method:'POST'}); alert('VIP активирован на 14 дней!'); await loadMe(); }
     catch(e){ alert(e.message); }
   });
+
+  const marketSortEl = $('#marketSort');
+  if(marketSortEl) marketSortEl.addEventListener('change', e => { state.marketSort = e.target.value; loadMarket(); });
 
   setInterval(tickTimers, 1000);
   tickTimers();
