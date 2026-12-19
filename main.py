@@ -36,6 +36,7 @@ async def get_db():
 
 # ---------- INIT DATA ----------
 def verify_init_data(init_data: str) -> dict:
+    print("INIT_LEN:", len(init_data), "TAIL:", init_data[-25:])
     pairs = dict(parse_qsl(init_data, strict_parsing=True))
     received_hash = pairs.pop("hash", None)
     if not received_hash:
@@ -231,14 +232,12 @@ async def spin(user: dict = Depends(get_user), db=Depends(get_db)):
         timer = row["free_spin_timer"]
         max_free = 100 if row["vip"] else 50
 
-        # Если таймер истёк — восстанавливаем до максимума
         if free_spins < max_free and now >= timer:
             free_spins = max_free
             timer = 0
 
         if free_spins > 0:
             free_spins -= 1
-            # Таймер запускается после первой потраты и идёт 1 час
             if timer == 0 and free_spins < max_free:
                 timer = now + 3600
         elif coins >= 1:
@@ -473,7 +472,6 @@ class AdminItemBody(BaseModel):
     username: str
     rarity: str = "legendary"
 
-# 1. Статистика всех игроков
 @app.get("/api/admin/global-stats")
 async def admin_global_stats(admin: dict = Depends(require_admin), db=Depends(get_db)):
     total_players = await db.fetchval("SELECT COUNT(*) FROM players")
@@ -501,7 +499,6 @@ async def admin_global_stats(admin: dict = Depends(require_admin), db=Depends(ge
         "recent": [dict(r) for r in recent],
     }
 
-# 2. Список игроков
 @app.get("/api/admin/players")
 async def admin_players(admin: dict = Depends(require_admin), db=Depends(get_db), limit: int = 50, search: str = ""):
     if search:
@@ -516,19 +513,16 @@ async def admin_players(admin: dict = Depends(require_admin), db=Depends(get_db)
         )
     return [dict(r) for r in rows]
 
-# 3. Бан
 @app.post("/api/admin/ban")
 async def admin_ban(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET banned=true WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
-# 4. Разбан
 @app.post("/api/admin/unban")
 async def admin_unban(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET banned=false WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
-# 5. Выдать монеты
 @app.post("/api/admin/give-coins")
 async def admin_give_coins(body: AdminCoinsBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute(
@@ -537,37 +531,31 @@ async def admin_give_coins(body: AdminCoinsBody, admin: dict = Depends(require_a
     )
     return {"ok": True}
 
-# 6. Забрать монеты
 @app.post("/api/admin/take-coins")
 async def admin_take_coins(body: AdminCoinsBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET coins = GREATEST(coins - $1, 0) WHERE telegram_id=$2", body.amount, body.telegram_id)
     return {"ok": True}
 
-# 7. Установить точное кол-во монет
 @app.post("/api/admin/set-coins")
 async def admin_set_coins(body: AdminCoinsBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET coins=$1 WHERE telegram_id=$2", body.amount, body.telegram_id)
     return {"ok": True}
 
-# 8. Выдать VIP
 @app.post("/api/admin/give-vip")
 async def admin_give_vip(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET vip=true WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
-# 9. Снять VIP
 @app.post("/api/admin/remove-vip")
 async def admin_remove_vip(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET vip=false WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
-# 10. Сбросить прокрутки
 @app.post("/api/admin/reset-spins")
 async def admin_reset_spins(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET free_spins=50, free_spin_timer=0 WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
-# 11. Выдать ник в инвентарь
 @app.post("/api/admin/give-item")
 async def admin_give_item(body: AdminItemBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     player = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", body.telegram_id)
@@ -579,7 +567,6 @@ async def admin_give_item(body: AdminItemBody, admin: dict = Depends(require_adm
     )
     return {"ok": True}
 
-# 12. Удалить ник у игрока
 @app.post("/api/admin/delete-item")
 async def admin_delete_item(body: AdminItemBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     player = await db.fetchrow("SELECT * FROM players WHERE telegram_id=$1", body.telegram_id)
@@ -588,25 +575,21 @@ async def admin_delete_item(body: AdminItemBody, admin: dict = Depends(require_a
     await db.execute("DELETE FROM inventory WHERE player_id=$1 AND username=$2", player["id"], body.username)
     return {"ok": True}
 
-# 13. Очистить рынок
 @app.post("/api/admin/clear-market")
 async def admin_clear_market(admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("DELETE FROM market_lots WHERE sold=false")
     return {"ok": True}
 
-# 14. Добавить админа
 @app.post("/api/admin/add-admin")
 async def admin_add_admin(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("INSERT INTO admins (telegram_id) VALUES ($1) ON CONFLICT DO NOTHING", body.telegram_id)
     return {"ok": True}
 
-# 15. Убрать админа
 @app.post("/api/admin/remove-admin")
 async def admin_remove_admin(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("DELETE FROM admins WHERE telegram_id=$1", body.telegram_id)
     return {"ok": True}
 
-# 16. Сбросить ежедневный бонус
 @app.post("/api/admin/reset-daily")
 async def admin_reset_daily(body: AdminUserBody, admin: dict = Depends(require_admin), db=Depends(get_db)):
     await db.execute("UPDATE players SET daily_available_at=0 WHERE telegram_id=$1", body.telegram_id)
@@ -654,7 +637,6 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
         return {"ok": True}
 
     if text.startswith("/reply ") and chat_id == ADMIN_ID:
-        # /reply <telegram_id> <text>
         parts = text.split(" ", 2)
         if len(parts) == 3:
             target_id = int(parts[1])
@@ -669,7 +651,6 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
         return {"ok": True}
 
     if not text.startswith("/"):
-        # Сохраняем в поддержку и шлём тебе уведомление
         username = msg["from"].get("username", "")
         await db.execute(
             "INSERT INTO support_messages (telegram_id, username, message) VALUES ($1,$2,$3)",
