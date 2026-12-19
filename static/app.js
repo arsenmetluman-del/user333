@@ -5,31 +5,26 @@ const state = {
   coins: 0, freeSpins: 0, freeSpinTimer: 0, totalSpins: 0,
   inventory: [], current: null, took: false, filter: 'all',
   soundOn: true, lang: 'ru', dailyAvailableAt: 0, pendingAction: null,
-  me: null, isAdmin: false, vip: false,
+  me: null, isAdmin: false, vip: false, marketSort: 'new',
 };
 
 const RARITY_LABEL = { ru:{common:'ОБЫЧНЫЙ',rare:'РЕДКИЙ',epic:'ЭПИЧЕСКИЙ',legendary:'ЛЕГЕНДАРНЫЙ'}, en:{common:'COMMON',rare:'RARE',epic:'EPIC',legendary:'LEGENDARY'} };
 const RARITY_COLOR = { common:'#f5f2ec', rare:'#7cc4ff', epic:'#b99cff', legendary:'#f4d77a' };
 const SELL_PRICE = { common:0, rare:10, epic:25, legendary:50 };
 
-/* ---------- API (initData в query) ---------- */
 function getInitData(){ return window.Telegram?.WebApp?.initData || ''; }
-function authHeaders(){ return { 'Content-Type':'application/json' }; }
+function authHeaders(){ return { 'Content-Type':'application/json', 'X-Init-Data': getInitData() }; }
 async function api(path, options = {}){
-  const sep = path.includes('?') ? '&' : '?';
-  const url = path + sep + 'initData=' + encodeURIComponent(getInitData());
-  const res = await fetch(url, { ...options, headers: authHeaders() });
+  const res = await fetch(path, { ...options, headers: authHeaders() });
   if(!res.ok){ const err = await res.json().catch(()=>({detail:'Server error'})); throw new Error(err.detail || 'Error'); }
   return res.json();
 }
 
-/* ---------- SOUND ---------- */
 let audioCtx=null;
 function ensureAudio(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }
 function playTick(){ if(!state.soundOn) return; ensureAudio(); if(!audioCtx) return; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='sine'; o.frequency.value=700+Math.random()*200; g.gain.setValueAtTime(0.02,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.04); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.04); }
 function playWin(rarity){ if(!state.soundOn) return; ensureAudio(); if(!audioCtx) return; const base=rarity==='legendary'?880:rarity==='epic'?660:rarity==='rare'?520:420; const count=rarity==='legendary'?4:2; for(let i=0;i<count;i++){ const t=audioCtx.currentTime+i*0.08; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='sine'; o.frequency.value=base*(1+i*0.2); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+0.2); } }
 
-/* ---------- I18N ---------- */
 const I18N = {
   ru:{ brand:'MONK USER', spinTitle:'Каждый юзернейм уникален.', spinSubtitle:'Крути, забирай, обменивай.', hintSpin:'Нажми «Крутить»', spinBtn:'Крутить', takeBtn:'Забрать', totalLabel:'Всего', chancesLabel:'Шансы', common:'Обычный', rare:'Редкий', epic:'Эпический', legendary:'Легендарный', invTitle:'Инвентарь.', invLabel:'ВСЕГО НИКОВ', filterAll:'Все', emptyInv:'Ничего не найдено', marketTitle:'Рынок.', marketSubtitle:'Покупай и продавай ники.', marketEmptyTitle:'Пусто', marketEmptyText:'Пока никто не выставил лоты. Будь первым!', topTitle:'Топ.', topSubtitle:'Лучшие игроки.', topEmptyTitle:'Пока никого', topEmptyText:'Рейтинг появится, когда игроков станет много.', bonusTitle:'Бонусы.', bonusSubtitle:'Ежедневный бонус, задания и VIP.', dailyBonus:'Ежедневный бонус', dailyTake:'Забрать 10 монков', tasksLabel:'Ежедневные задания', taskSpin:'Сделай 5 прокруток', taskTake:'Забери 3 ника', taskSell:'Обменяй 1 ник', refLabel:'Приглашай друзей', refDesc:'Вам +25 монков, другу +25 монков.', refBtn:'Пригласить', navSpin:'Крутить', navInv:'Склад', navMarket:'Рынок', navTop:'Топ', navBonus:'Бонусы', settingsTitle:'Настройки', soundLabel:'Звуки', notifLabel:'Уведомления', langLabel:'Язык', termsLink:'Соглашение пользователя', privacyLink:'Политика конфиденциальности', aboutLink:'О игре', helpTitle:'Пояснение', pinBtn:'Закрепить', unpinBtn:'Открепить', exchangeBtn:'Обменять', cantExchange:'Нельзя', marketBtn:'На рынок', deleteBtn:'Удалить', confirmTitle:'Подтверждение', yesBtn:'Да', noBtn:'Нет' },
   en:{ brand:'MONK USER', spinTitle:'Every username is unique.', spinSubtitle:'Spin, claim, exchange.', hintSpin:'Press "Spin"', spinBtn:'Spin', takeBtn:'Take', totalLabel:'Total', chancesLabel:'Chances', common:'Common', rare:'Rare', epic:'Epic', legendary:'Legendary', invTitle:'Inventory.', invLabel:'TOTAL NAMES', filterAll:'All', emptyInv:'Nothing found', marketTitle:'Market.', marketSubtitle:'Buy and sell names.', marketEmptyTitle:'Empty', marketEmptyText:'No lots yet. Be the first!', topTitle:'Top.', topSubtitle:'Best players.', topEmptyTitle:'Nobody yet', topEmptyText:'The rating will appear when there are many players.', bonusTitle:'Bonuses.', bonusSubtitle:'Daily bonus, tasks and VIP.', dailyBonus:'Daily bonus', dailyTake:'Claim 10 monks', tasksLabel:'Daily tasks', taskSpin:'Make 5 spins', taskTake:'Take 3 names', taskSell:'Exchange 1 name', refLabel:'Invite friends', refDesc:'You get +25 monks, your friend gets +25 monks.', refBtn:'Invite', navSpin:'Spin', navInv:'Storage', navMarket:'Market', navTop:'Top', navBonus:'Bonuses', settingsTitle:'Settings', soundLabel:'Sounds', notifLabel:'Notifications', langLabel:'Language', termsLink:'User Agreement', privacyLink:'Privacy Policy', aboutLink:'About the game', helpTitle:'Explanation', pinBtn:'Pin', unpinBtn:'Unpin', exchangeBtn:'Exchange', cantExchange:'Can’t', marketBtn:'To market', deleteBtn:'Delete', confirmTitle:'Confirmation', yesBtn:'Yes', noBtn:'No' }
@@ -63,10 +58,11 @@ async function doSpin(){
   const stage=document.querySelector('.spin-stage'); stage.classList.add('spinning');
   $('#hintText').innerHTML=`<span class="hint-dot"></span> ${state.lang==='ru'?'Крутим...':'Spinning...'}`;
   $('#takeBtn').disabled=true; $('#takeBtn').classList.remove('got');
-  let ticksDone=0; const tickTimer=setInterval(()=>{ if(ticksDone++>8) return; playTick(); },70);
+  let ticksDone=0; const tickTimer=setInterval(()=>{ if(ticksDone++>12) return; playTick(); },60);
   try{
     const res=await api('/api/spin',{method:'POST'});
-    await new Promise(r=>setTimeout(r,500)); clearInterval(tickTimer);
+    await new Promise(r=>setTimeout(r,1200));
+    clearInterval(tickTimer);
     stage.classList.remove('spinning'); state.current=res; state.took=false;
     renderCard(res.username,res.rarity,true); playWin(res.rarity);
     state.totalSpins++; $('#totalSpins').textContent=state.totalSpins;
@@ -121,7 +117,7 @@ function renderInventory(){
       const item=state.inventory.find(x=>x.id===id); if(!item) return;
       if(action==='pin'){ try{ await api('/api/pin',{method:'POST',body:JSON.stringify({item_id:id})}); await loadInventory(); }catch(err){ alert(err.message); } }
       else if(action==='exchange'){ state.pendingAction={type:'exchange',item}; $('#confirmText').textContent=state.lang==='ru'?`Обменять @${item.username} на ${SELL_PRICE[item.rarity]} ${pluralMonk(SELL_PRICE[item.rarity])}?`:`Exchange @${item.username} for ${SELL_PRICE[item.rarity]} ${pluralMonk(SELL_PRICE[item.rarity])}?`; $('#confirmModal').classList.add('open'); }
-      else if(action==='market'){ state.pendingAction={type:'market',item}; $('#confirmText').textContent=state.lang==='ru'?`Выставить @${item.username} на рынок?`:`List @${item.username} on the market?`; $('#confirmModal').classList.add('open'); }
+      else if(action==='market'){ const price=prompt(state.lang==='ru'?'Введите цену (монков):':'Enter price (monks):','100'); if(price && parseInt(price,10)>0){ try{ await api('/api/market/list',{method:'POST',body:JSON.stringify({item_id:id,price:parseInt(price,10)})}); await loadInventory(); playWin('rare'); alert(state.lang==='ru'?'Выставлено на рынок!':'Listed on market!'); }catch(err){ alert(err.message); } } }
       else if(action==='delete'){ state.pendingAction={type:'delete',item}; $('#confirmText').textContent=state.lang==='ru'?`Удалить @${item.username} из склада?`:`Delete @${item.username} from storage?`; $('#confirmModal').classList.add('open'); }
     });
   });
@@ -131,13 +127,12 @@ async function confirmAction(){
   const p=state.pendingAction; if(!p) return; const item=p.item;
   try{
     if(p.type==='exchange'){ const r=await api('/api/exchange',{method:'POST',body:JSON.stringify({item_id:item.id})}); state.coins+=r.price||0; updateCoins(); await loadInventory(); playWin(item.rarity); }
-    else if(p.type==='market'){ await api('/api/market/list',{method:'POST',body:JSON.stringify({item_id:item.id,price:100})}); await loadInventory(); playWin('rare'); }
     else if(p.type==='delete'){ await api('/api/delete',{method:'POST',body:JSON.stringify({item_id:item.id})}); await loadInventory(); }
   }catch(e){ alert(e.message); }
   state.pendingAction=null; $('#confirmModal').classList.remove('open');
 }
 
-function switchTab(name){ $$('.tab').forEach(t=>t.classList.remove('active')); $('#tab-'+name).classList.add('active'); $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===name)); window.scrollTo({top:0,behavior:'smooth'}); if(name==='inventory') loadInventory(); if(name==='bonuses') loadMe(); }
+function switchTab(name){ $$('.tab').forEach(t=>t.classList.remove('active')); $('#tab-'+name).classList.add('active'); $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===name)); window.scrollTo({top:0,behavior:'smooth'}); if(name==='inventory') loadInventory(); if(name==='bonuses') loadMe(); if(name==='market') loadMarket(); if(name==='top') loadTop(); }
 
 function tickTimers(){
   const now=Date.now();
@@ -214,6 +209,90 @@ async function openPublicProfile(publicId){
 }
 window.openPublicProfile = openPublicProfile;
 
+/* ---------- MARKET ---------- */
+async function loadMarket(){
+  const list = $('#marketList');
+  if(!list) return;
+  try{
+    const sort = state.marketSort || 'new';
+    const items = await api('/api/market?sort=' + sort);
+    if(!items.length){ list.innerHTML = `<div class="market-empty"><h3>Пусто</h3><p>Пока никто не выставил лоты. Будь первым!</p></div>`; return; }
+    list.innerHTML = items.map(it => `
+      <div class="inv-item">
+        <div class="meta">
+          <span class="r">${RARITY_LABEL[state.lang][it.rarity]}</span>
+          <span class="name" style="color:${RARITY_COLOR[it.rarity]}">@${it.username}</span>
+          <span class="owner">Цена: <b style="color:#f4d77a">${it.price} M</b></span>
+        </div>
+        <div class="actions">
+          <button class="mini-btn" onclick="buyLot(${it.id})">Купить</button>
+        </div>
+      </div>
+    `).join('');
+  }catch(e){ list.innerHTML = `<div class="empty">${e.message}</div>`; }
+}
+window.buyLot = async function(lotId){
+  try{ await api('/api/market/buy', {method:'POST', body: JSON.stringify({lot_id: lotId})}); alert('Куплено!'); await loadMe(); await loadMarket(); }
+  catch(e){ alert(e.message); }
+};
+
+/* ---------- TOP ---------- */
+async function loadTop(){
+  const box = $('#tab-top');
+  if(!box) return;
+  try{
+    const players = await api('/api/admin/players?limit=10');
+    const top = players.filter(p => !p.banned).sort((a,b) => b.total_spins - a.total_spins).slice(0, 10);
+    if(!top.length) return;
+    box.innerHTML = `<div class="tab-head"><h1 data-i18n="topTitle">Топ.</h1><p class="subtitle" data-i18n="topSubtitle">Лучшие игроки.</p></div>
+      <div class="inv-list">${top.map((p,i) => `
+        <div class="inv-item">
+          <div class="meta">
+            <span class="r">#${i+1} · ID ${p.public_id}</span>
+            <span class="name">@${p.username || p.first_name || 'player'}</span>
+            <span class="owner">Круток: <b>${p.total_spins}</b> · Монет: <b>${p.coins}</b> ${p.vip?'👑':''}</span>
+          </div>
+        </div>`).join('')}</div>`;
+  }catch(e){}
+}
+
+/* ---------- ADMIN ---------- */
+window.toggleGlobalStats = async function(){
+  const box = document.getElementById('globalStats');
+  if(box.style.display === 'block'){ box.style.display = 'none'; return; }
+  try{
+    const d = await api('/api/admin/global-stats');
+    const t = d.totals;
+    box.innerHTML = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:13px; margin-bottom:12px;">
+        <div>👥 Игроков: <b>${t.players}</b></div>
+        <div>🎁 Ников: <b>${t.items}</b></div>
+        <div>💰 Монет: <b>${t.coins}</b></div>
+        <div>🎯 Круток: <b>${t.spins}</b></div>
+        <div>🚫 Бан: <b>${t.banned}</b></div>
+        <div>⭐ VIP: <b>${t.vip}</b></div>
+      </div>
+      <h4 style="margin:8px 0;">Топ по круткам</h4>
+      <table style="width:100%; font-size:11px; border-collapse:collapse;">
+        <tr><th>#</th><th>ID</th><th>Ник</th><th>Круток</th></tr>
+        ${d.top_spins.map((p,i) => `<tr><td>${i+1}</td><td>${p.public_id}</td><td>${p.username||p.first_name||'—'}</td><td>${p.total_spins}</td></tr>`).join('')}
+      </table>
+      <h4 style="margin:8px 0;">Последние</h4>
+      <table style="width:100%; font-size:11px; border-collapse:collapse;">
+        <tr><th>ID</th><th>Ник</th><th>Монет</th><th>Статус</th></tr>
+        ${d.recent.map(p => `<tr><td>${p.public_id}</td><td>${p.username||p.first_name||'—'}</td><td>${p.coins}</td><td>${p.banned?'🚫':p.vip?'⭐':'—'}</td></tr>`).join('')}
+      </table>
+    `;
+    box.style.display = 'block';
+  }catch(e){ box.innerHTML = `<div style="color:#ff8a8a">${e.message}</div>`; box.style.display = 'block'; }
+};
+
+async function adminAction(endpoint, body){
+  try{ await api(endpoint, {method:'POST', body: JSON.stringify(body)}); alert('Готово!'); await loadMe(); }
+  catch(e){ alert(e.message); }
+}
+window.adminAction = adminAction;
+
 document.addEventListener('DOMContentLoaded', async () => {
   if(window.Telegram?.WebApp){ window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
   updateCoins(); updateSpinCost(); renderInventory(); updateInvStats();
@@ -257,7 +336,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#confirmNo').addEventListener('click', () => { state.pendingAction = null; $('#confirmModal').classList.remove('open'); });
   $('#confirmYes').addEventListener('click', confirmAction);
   $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+  const vipBtn = $('#vipBtn');
+  if(vipBtn) vipBtn.addEventListener('click', async () => {
+    try{ await api('/api/vip/buy', {method:'POST'}); alert('VIP активирован на 14 дней!'); await loadMe(); }
+    catch(e){ alert(e.message); }
+  });
+
   setInterval(tickTimers, 1000);
   tickTimers();
   loadMe();
+  loadMarket();
 });
