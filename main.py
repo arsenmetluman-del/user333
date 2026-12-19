@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 ADMIN_ID = 5775905262
-BOT_USERNAME = "MONKUSERBOT"
+BOT_USERNAME = "MonkUserbot"
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://user333.vercel.app")
 
 app = FastAPI()
@@ -45,6 +45,7 @@ def verify_init_data(init_data: str) -> dict:
     check_string = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
     secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
     expected = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
+    print("EXPECTED:", expected[:10], "RECEIVED:", received_hash[:10], "TOKEN_LEN:", len(BOT_TOKEN or ""))
     if not hmac.compare_digest(expected, received_hash):
         raise ValueError("bad signature")
     auth_date = int(pairs.get("auth_date", 0))
@@ -52,11 +53,15 @@ def verify_init_data(init_data: str) -> dict:
         raise ValueError("stale")
     return pairs
 
+class AuthBody(BaseModel):
+    initData: str = ""
+
 async def get_user(
+    body: AuthBody = None,
     initData: str = Query(default=""),
     x_init_data: str = Header(default="", alias="X-Init-Data")
 ) -> dict:
-    data = x_init_data or initData
+    data = x_init_data or initData or (body.initData if body else "")
     if not data:
         raise HTTPException(401, "Invalid auth")
     try:
@@ -165,10 +170,7 @@ async def generate_unique_username(db):
 async def me(user: dict = Depends(get_user), db=Depends(get_db)):
     row = await ensure_player(db, user)
     is_admin = bool(await db.fetchval("SELECT 1 FROM admins WHERE telegram_id=$1", user["telegram_id"]))
-    inv = await db.fetch(
-        "SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity",
-        row["id"]
-    )
+    inv = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity", row["id"])
     counts = {r["rarity"]: r["cnt"] for r in inv}
     return {
         "public_id": row["public_id"],
@@ -195,16 +197,10 @@ async def me(user: dict = Depends(get_user), db=Depends(get_db)):
 
 @app.get("/api/profile/{public_id}")
 async def public_profile(public_id: str, user: dict = Depends(get_user), db=Depends(get_db)):
-    row = await db.fetchrow(
-        "SELECT id, public_id, vip, banned, total_spins, best_drop FROM players WHERE public_id=$1",
-        public_id
-    )
+    row = await db.fetchrow("SELECT id, public_id, vip, banned, total_spins, best_drop FROM players WHERE public_id=$1", public_id)
     if not row:
         raise HTTPException(404, "Player not found")
-    inv = await db.fetch(
-        "SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity",
-        row["id"]
-    )
+    inv = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory WHERE player_id=$1 GROUP BY rarity", row["id"])
     counts = {r["rarity"]: r["cnt"] for r in inv}
     return {
         "public_id": row["public_id"],
@@ -482,15 +478,9 @@ async def admin_global_stats(admin: dict = Depends(require_admin), db=Depends(ge
     vip_count = await db.fetchval("SELECT COUNT(*) FROM players WHERE vip=true")
     rarity_rows = await db.fetch("SELECT rarity, COUNT(*) as cnt FROM inventory GROUP BY rarity")
     rarity_stats = {r["rarity"]: r["cnt"] for r in rarity_rows}
-    top_spins = await db.fetch(
-        "SELECT public_id, username, first_name, total_spins, coins, vip, banned FROM players ORDER BY total_spins DESC LIMIT 10"
-    )
-    top_coins = await db.fetch(
-        "SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY coins DESC LIMIT 10"
-    )
-    recent = await db.fetch(
-        "SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY id DESC LIMIT 10"
-    )
+    top_spins = await db.fetch("SELECT public_id, username, first_name, total_spins, coins, vip, banned FROM players ORDER BY total_spins DESC LIMIT 10")
+    top_coins = await db.fetch("SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY coins DESC LIMIT 10")
+    recent = await db.fetch("SELECT public_id, username, first_name, coins, total_spins, vip, banned FROM players ORDER BY id DESC LIMIT 10")
     return {
         "totals": {"players": total_players, "items": total_items, "coins": total_coins, "spins": total_spins, "banned": banned_count, "vip": vip_count},
         "rarity": rarity_stats,
@@ -620,11 +610,7 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
             "👋 Привет! Это бот игры <b>MonkUser</b>.\n\n"
             "Крути ники, собирай коллекцию, продавай на рынке.\n"
             "Нажми кнопку ниже, чтобы открыть игру 👇",
-            reply_markup={
-                "inline_keyboard": [[
-                    {"text": "🎮 Открыть MonkUser", "web_app": {"url": WEBAPP_URL}}
-                ]]
-            }
+            reply_markup={"inline_keyboard": [[{"text": "🎮 Открыть MonkUser", "web_app": {"url": WEBAPP_URL}}]]}
         )
         return {"ok": True}
 
@@ -639,10 +625,12 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
     if text.startswith("/reply ") and chat_id == ADMIN_ID:
         parts = text.split(" ", 2)
         if len(parts) == 3:
-            target_id = int(parts[1])
-            reply_text = parts[2]
-            await send_message(target_id, f"💬 <b>Поддержка MonkUser:</b>\n{reply_text}")
-            await send_message(chat_id, "✅ Ответ отправлен.")
+            try:
+                target_id = int(parts[1])
+                await send_message(target_id, f"💬 <b>Поддержка MonkUser:</b>\n{parts[2]}")
+                await send_message(chat_id, "✅ Ответ отправлен.")
+            except Exception:
+                await send_message(chat_id, "❌ Неверный формат. /reply <id> <текст>")
         return {"ok": True}
 
     BAD_WORDS = ["бля", "хуй", "пизд", "еба", "сука", "нахуй"]
@@ -652,10 +640,13 @@ async def telegram_webhook(request: Request, db=Depends(get_db)):
 
     if not text.startswith("/"):
         username = msg["from"].get("username", "")
-        await db.execute(
-            "INSERT INTO support_messages (telegram_id, username, message) VALUES ($1,$2,$3)",
-            chat_id, username, text
-        )
+        try:
+            await db.execute(
+                "INSERT INTO support_messages (telegram_id, username, message) VALUES ($1,$2,$3)",
+                chat_id, username, text
+            )
+        except Exception as e:
+            print("SUPPORT DB ERROR:", repr(e))
         await send_message(chat_id, "✅ Сообщение отправлено в поддержку. Мы ответим вам в ближайшее время.")
         await send_message(
             ADMIN_ID,
