@@ -31,7 +31,7 @@ async function api(path, options = {}) {
   return res.json();
 }
 
-/* ---------- СВОИ МОДАЛКИ ВМЕСТО ALERT ---------- */
+/* ---------- МОДАЛКИ ---------- */
 function showAlert(text){
   $('#confirmText').textContent = text;
   $('#confirmYes').style.display = 'none';
@@ -79,7 +79,7 @@ function renderCard(username, rarity, pop=false){
   if(pop){ stage.classList.remove('pop'); void stage.offsetWidth; stage.classList.add('pop'); }
 }
 
-/* ---------- КРУТКА (быстро, со звуком и перебором ников) ---------- */
+/* ---------- КРУТКА (плавно, звук, перебор) ---------- */
 async function doSpin(){
   const btn=$('#spinBtn'); btn.disabled=true; ensureAudio();
   const stage=document.querySelector('.spin-stage'); stage.classList.add('spinning');
@@ -170,7 +170,7 @@ function renderInventory(){
   });
 }
 
-/* ---------- УНИВЕРСАЛЬНАЯ МОДАЛКА ВВОДА ---------- */
+/* ---------- МОДАЛКА ВВОДА ---------- */
 function openInput(title, fields, onOk){
   $('#inputTitle').textContent=title;
   $('#inputBody').innerHTML=fields.map(f=>{
@@ -281,7 +281,7 @@ async function loadNotifications(){
     const list=$('#notifList');
     if(!items.length){ list.innerHTML='<div class="empty">Уведомлений нет</div>'; return; }
     list.innerHTML=items.map(n=>`<div class="notif-item ${n.read?'':'unread'}">${n.text}</div>`).join('');
-    $('#bellDot').style.display = items.some(n=>!n.read)?'block':'none';
+    $('#bellDot').style.display= items.some(n=>!n.read)?'block':'none';
   }catch(e){}
 }
 async function markRead(){
@@ -326,7 +326,7 @@ window.buyExclusive=function(name){
   });
 };
 
-/* ---------- ЗАГРУЗКА ME (ждём данные) ---------- */
+/* ---------- ЗАГРУЗКА ME ---------- */
 async function loadMe(silent=false){
   try{
     const me=await api('/api/me');
@@ -358,10 +358,11 @@ async function loadMe(silent=false){
     updateCoins(); updateSpinCost();
     $('#totalSpins').textContent=me.total_spins;
     if(me.unread_notifications>0){ $('#bellDot').style.display='block'; }
-  }catch(e){ console.error('me error:', e.message); }
+    return true;
+  }catch(e){ console.error('me error:', e.message); return false; }
 }
 
-/* ---------- АДМИНКА (15 функций) ---------- */
+/* ---------- АДМИНКА ---------- */
 function renderAdminMenu(){
   const menu=$('#adminMenu');
   const items=[
@@ -446,10 +447,13 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   let p=0; const fill=$('#loaderFill');
   const progress=setInterval(()=>{ p=Math.min(p+12,90); fill.style.width=p+'%'; },120);
 
-  // ждём данные
-  await loadMe(true);
-  await loadInventory();
-  await loadNotifications();
+  // ждём данные (с защитой от ошибки)
+  let ok=false;
+  try {
+    ok = await loadMe(true);
+    await loadInventory();
+    await loadNotifications();
+  } catch(e) { console.error('init error:', e); }
 
   p=100; fill.style.width='100%';
   await new Promise(r=>setTimeout(r,250));
