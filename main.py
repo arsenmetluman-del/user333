@@ -24,7 +24,7 @@ def index():
     return FileResponse("static/index.html")
 
 async def get_db():
-    conn = await asyncpg.connect(DATABASE_URL)
+    conn = await asyncpg.connect(DATABASE_URL, statement_cache_size=0)
     try:
         yield conn
     finally:
