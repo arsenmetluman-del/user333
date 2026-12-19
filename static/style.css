@@ -22,34 +22,6 @@ body{
 }
 .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;padding-bottom:110px}
 
-/* ---------- LOADER (белая M, серая полоса) ---------- */
-#loader{
-  position:fixed;inset:0;z-index:9999;
-  background:#0a0908;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  transition:opacity .5s ease;
-}
-#loader.hide{opacity:0;pointer-events:none}
-.loader-center{display:flex;flex-direction:column;align-items:center;gap:14px}
-.loader-m{
-  font-size:90px;font-weight:900;color:#ffffff;letter-spacing:-4px;
-  animation:loaderPulse 1.8s ease-in-out infinite;
-}
-@keyframes loaderPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}
-.loader-brand{
-  font-size:13px;font-weight:800;letter-spacing:6px;color:#ffffff;
-  opacity:.7;
-}
-.loader-bar{
-  position:absolute;bottom:60px;left:24px;right:24px;height:3px;
-  background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;
-}
-.loader-bar-fill{
-  height:100%;width:0%;border-radius:99px;
-  background:#c9c4ba;
-  transition:width .3s ease;
-}
-
 /* ---------- TOPBAR ---------- */
 .topbar{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 6px;gap:8px}
 .brand{display:flex;align-items:center;gap:8px;flex-shrink:0}
@@ -60,9 +32,10 @@ body{
 .coin-icon{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff8e1,#f6c86e 45%,#b8862e 100%);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:1.5px solid #ffe9b0}
 .bell-btn{position:relative;width:34px;height:34px;border-radius:50%;background:var(--panel);border:1px solid var(--line-2);color:#d8d2c6;cursor:pointer;display:grid;place-items:center;font-size:15px;flex-shrink:0}
 .bell-dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ff4d4d;border:2px solid var(--panel)}
-.icon-btn{width:34px;height:34px;border-radius:50%;background:var(--panel);border:1px solid var(--line-2);color:#d8d2c6;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:.25s}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:var(--panel);border:1px solid var(--line-2);color:#d8d2c6;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:.25s;overflow:hidden}
 .icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .icon-btn:hover{background:#2e2a24;color:#fff}
+#userAvatar{display:block}
 
 /* ---------- CONTENT ---------- */
 .content{flex:1;padding:6px 14px 20px}
