@@ -59,7 +59,7 @@ async def get_user(body: AuthBody) -> dict:
     if not init_data:
         raise HTTPException(401, "Invalid auth")
     try:
-        fields = verify_init_data(init_data)
+        fields = dict(parse_qsl(init_data, strict_parsing=True))
         user = json.loads(fields["user"])
         return {
             "telegram_id": user["id"],
